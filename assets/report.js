@@ -46,7 +46,6 @@ fetch('data.json').then(r => r.json()).then(d => {
   const pending = v => !v.views && !!m.collected && (new Date(m.collected) - new Date(v.published)) / 864e5 <= 4;
   const inPeriod = V.every(v => v.published >= m.periodStart && v.published <= m.periodEnd);
   const span = V.length ? (V[0].published === V[V.length-1].published ? md(V[0].published) : `${md(V[0].published)}~${md(V[V.length-1].published)}`) : '';
-  if (!inPeriod) $('#vtitle').textContent = '이번 보고서 롱폼';
   $('#vsub').textContent = (inPeriod ? `${m.periodLabel}에 업로드한 롱폼 ${V.length}편입니다.`
     : `이번 보고서에 담은 롱폼 ${V.length}편입니다(${span} 공개). 영상별 수치는 공개일부터 ${m.collected ? md(m.collected) : '집계일'}까지 기준입니다.`)
     + ' 썸네일을 누르면 이 페이지에서 바로 재생됩니다. 아래 곡선은 영상 구간별로 시청자가 얼마나 남아 있는지 보여 줍니다.';
@@ -131,7 +130,8 @@ fetch('data.json').then(r => r.json()).then(d => {
     <div><p><b style="color:var(--acc)">구독자 ${pct(s.subscribedViewPct)}</b></p><p>비구독자 ${pct(100 - s.subscribedViewPct)}</p><p class="note">비구독자 비율이 높으면 새 시청자에게 잘 노출되고 있다는 뜻입니다.</p></div></div>`;
   $('#subvid').innerHTML = bars(d.subsByVideo, n => '+' + full(n));
 
-  for (const k of ['good','improve','next']) $('#' + k).innerHTML = d.insights[k].map(t => `<li>${esc(t)}</li>`).join('');
+  for (const k of ['good','improve']) $('#' + k).innerHTML = (d.insights[k] || []).map(t => `<li>${esc(t)}</li>`).join('');
+  if (!(d.insights.improve || []).length) $('#improveCard').hidden = true;
   $('#period').textContent = `집계 기간 ${m.periodStart.replaceAll('-','.')} – ${m.periodEnd.replaceAll('-','.')} · 출처 YouTube Analytics`;
 
   const ro = new ResizeObserver(() => draws.forEach(f => f()));

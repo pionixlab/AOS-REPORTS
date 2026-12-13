@@ -144,7 +144,7 @@ function collectMonth(year, month) {
     subsHeadline: '',
     subs: { gained: cur.subscribersGained || 0, lost: cur.subscribersLost || 0, total: Number(ch.statistics.subscriberCount), subscribedViewPct },
     subsByVideo: sbv.filter(r => r.subscribersGained > 0).map(r => ({ label: titles[r.video] || r.video, v: r.subscribersGained })),
-    insights: { good: [], improve: [], next: [] },
+    insights: { good: [], improve: [] },
     allUploads: details.map(v => ({ id: v.id, title: v.title, published: v.published, durSec: v.durSec, privacy: v.privacy }))
   };
 
