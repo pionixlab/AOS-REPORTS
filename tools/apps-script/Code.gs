@@ -37,6 +37,14 @@ function collectMonth(year, month) {
   const today = fmt(new Date(), 'yyyy-MM-dd');
   const label = `${year}년 ${month}월`, key = `${year}-${String(month).padStart(2, '0')}`;
 
+  // 실행 계정의 채널이 CONFIG 와 같은지 먼저 확인 (다른 채널 데이터가 올라가는 것을 막음)
+  const ch = (YouTube.Channels.list('snippet,contentDetails,statistics', { mine: true }).items || [])[0];
+  if (!ch) throw new Error('이 Google 계정에 연결된 유튜브 채널이 없습니다. 채널을 소유한 계정으로 실행해 주세요.');
+  const myHandle = (ch.snippet.customUrl || '').toLowerCase();
+  if (myHandle && myHandle !== CONFIG.handle.toLowerCase())
+    throw new Error(`이 계정의 채널(${ch.snippet.title}, ${ch.snippet.customUrl})이 설정(${CONFIG.handle})과 다릅니다. 맞는 계정으로 실행하거나 CONFIG 를 확인해 주세요.`);
+  Logger.log(`채널 확인: ${ch.snippet.title} (${ch.snippet.customUrl || ch.id})`);
+
   // 채널 합계: 최근 6개월 (이달 포함)
   const monthly = q({ startDate: sixStart.first, endDate: end, dimensions: 'month', sort: 'month',
     metrics: 'views,estimatedMinutesWatched,subscribersGained,subscribersLost,averageViewPercentage,likes,comments' });
@@ -47,7 +55,6 @@ function collectMonth(year, month) {
   const net = r => (r.subscribersGained || 0) - (r.subscribersLost || 0);
 
   // 이달 업로드 롱폼
-  const ch = YouTube.Channels.list('contentDetails,statistics', { mine: true }).items[0];
   const uploads = listUploads(ch.contentDetails.relatedPlaylists.uploads, start, end);
   const details = videoDetails(uploads);
   const longs = details.filter(v => v.durSec > CONFIG.shortsMaxSec)
