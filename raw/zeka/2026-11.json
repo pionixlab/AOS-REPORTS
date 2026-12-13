@@ -104,47 +104,7 @@
    ]
   }
  ],
- "videos": [
-  {
-   "id": "Kekj-mVqvAo",
-   "title": "형님들 매너좀요...😭",
-   "published": "2026-11-07",
-   "durSec": 574,
-   "views": 1023,
-   "views7d": 1023,
-   "watchHours": 15,
-   "avgViewPct": 19.5,
-   "avgViewSec": 112,
-   "likes": 69,
-   "comments": 12,
-   "shares": 6,
-   "subsGained": 2,
-   "ctr": null,
-   "retention": [
-    1.017,
-    0.417,
-    0.335,
-    0.292,
-    0.261,
-    0.225,
-    0.225,
-    0.201,
-    0.184,
-    0.184,
-    0.176,
-    0.186,
-    0.169,
-    0.161,
-    0.165,
-    0.148,
-    0.148,
-    0.144,
-    0.131,
-    0.123,
-    0.085
-   ]
-  }
- ],
+ "videos": [],
  "channelHeadline": "",
  "daily": [
   {
@@ -547,7 +507,8 @@
    "id": "Kekj-mVqvAo",
    "title": "형님들 매너좀요...😭",
    "published": "2026-11-07",
-   "durSec": 574
+   "durSec": 574,
+   "privacy": "private"
   }
  ]
 }
