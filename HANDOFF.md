@@ -69,7 +69,7 @@ API로 가져올 수 없는 것: 썸네일 노출수·클릭률, 48시간 조회
 - [x] GitHub 토큰 `aos-reports-apps-script-2026` (AOS-REPORTS만, Contents 읽기·쓰기, 2027-12-14 만료). 같은 이름 없는 옛 토큰 `aos-reports-apps-script`(미사용, 2027-03-12 만료)는 지워도 됨
 - [x] **제카 Apps Script** (김건우 gunwoo8952@gmail.com 계정, 프로젝트 "AOS 리포트 - 제카"): 수집 성공, 매월 11일 09시 수집 예약
 - [x] **메일 Apps Script** (richlee@pionixlab.com 계정, 프로젝트 "AOS 리포트 - 메일 발송"): 매월 12일 18시 발송 예약, ujin8727@naver.com 테스트 발송 완료
-- [x] **제카 2026년 11월 리포트** `zeka/2026-11/` (롱폼 4편은 사용자 지정: 12/1~12/13 공개분)
+- [x] **제카 2026년 11월 리포트** `zeka/2026-11/` (롱폼 4편은 사용자 지정: 12/1~12/13 공개분). 사용자 컨펌 후 2026-12-14 03:04 고객 메일 발송 완료 (Mailer `sendMonthlyReport` 수동 실행)
 - [ ] **표식**: 표식 채널 계정 로그인이 안 되어 보류. 준비되면 6번 4단계 진행 후 Mailer.gs 의 pyosik `active: true`
 
 ## 6. 남은 일
@@ -82,7 +82,8 @@ API로 가져올 수 없는 것: 썸네일 노출수·클릭률, 48시간 조회
    ```
    끝나면 richlee 계정 "AOS 리포트 - 메일 발송" 프로젝트에서 pyosik 의 `active` 를 `true` 로 바꾸고 저장
 2. **제카 11월 리포트 수치 보강**: 12/11·12/13 영상은 분석 반영 전이라 "집계 중". 며칠 뒤 제카 프로젝트에서 `collectLastMonth` 를 다시 실행하고 리포트 data.json 의 수치·문구를 갱신. 다시 수집할 때 새 영상이 끼지 않도록 제카 프로젝트 스크립트 속성 `VIDEOS_2026-11` 에 4편 ID(`_eWcFu7XMeg,vhz-po6hW7g,ZvxQzuEebnc,RnKS8rEmrDg`)를 넣어 둘 것
-3. **사용자 결정 남은 것**: 저장소 공개 범위(Public 유지 여부), 11월 리포트를 고객에게 언제 보낼지(12일이 지나 자동 발송 대상 아님 → Mailer 의 `sendMonthlyReport` 를 직접 실행하면 즉시 발송)
+3. **사용자 결정 남은 것**: 저장소 공개 범위(Public 유지 여부)
+4. 첫 자동 주기: 2027-01-11 수집 → 01-12 10:23 Claude 예약 작업(리포트 생성) → 01-12 18시 메일
 
 ## 롱폼 선정 기준 (Code.gs `pickReportVideos`)
 
