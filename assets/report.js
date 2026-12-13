@@ -30,7 +30,7 @@ fetch('data.json').then(r => r.json()).then(d => {
   document.documentElement.style.setProperty('--bgimg', bg);
   const av = $('#avatar'); av.textContent = m.playerEn[0];
   const img = new Image(); img.onload = () => { av.textContent = ''; av.style.backgroundImage = `url("${img.src}")`; }; img.src = `${base}players/${m.slug}/profile.webp`;
-  $('#sent').textContent = `${m.periodLabel} 사후결과보고서 · 발행 ${m.sent.replaceAll('-','.')}`;
+  $('#sent').textContent = `${m.periodLabel} 사후결과보고서` + (m.sent ? ` · 발행 ${m.sent.replaceAll('-','.')}` : '');
   $('#who').textContent = `${m.team} ${m.player} 선수 공식 유튜브`;
   $('#month').textContent = m.periodLabel;
   $('#chname').textContent = `${m.channel} · ${m.handle}`;
@@ -70,7 +70,8 @@ fetch('data.json').then(r => r.json()).then(d => {
     V.map((v,i) => `<tr><td>${i+1}편 · ${esc(v.title)}</td>${cl.map(c => { const best = Math.max(...V.map(c[1])) === c[1](v);
       return `<td class="${best ? 'best' : ''}">${c[2](c[1](v))}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
   document.querySelectorAll('[data-ret]').forEach(svg => draws.push(() => {
-    const r = V[svg.dataset.ret].retention, W = svg.clientWidth, H = 96, n = r.length;
+    const r = V[svg.dataset.ret].retention || [], W = svg.clientWidth, H = 96, n = r.length;
+    if (n < 2) { svg.closest('.ret').hidden = true; return; }
     const x = i => i/(n-1)*W, y = v => 6 + (1 - Math.min(v,1.2)/1.2) * (H-22);
     const pts = r.map((v,i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);

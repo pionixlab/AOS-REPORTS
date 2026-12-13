@@ -1,0 +1,225 @@
+/**
+ * APEX of SPORTS 월간 리포트 - 유튜브 분석 데이터 자동 수집
+ * 채널을 소유한 Google 계정에서 실행합니다. 채널마다 프로젝트를 하나씩 만듭니다.
+ * 매월 11일: 지난달 데이터를 모아 GitHub 저장소 raw/<slug>/<YYYY-MM>.json 에 올립니다.
+ * 매월 12일 저녁: 리포트 페이지가 올라왔는지 확인하고 링크를 이메일로 보냅니다.
+ */
+const CONFIG = {
+  slug: 'zeka',                          // 표식 채널이면 'pyosik'
+  player: '제카', playerEn: 'ZEKA', team: '한화생명e스포츠',
+  channel: 'ZEKA', handle: '@Zeka_77', url: 'https://www.youtube.com/@Zeka_77',
+  repo: 'pionixlab/AOS-REPORTS',
+  site: 'https://pionixlab.github.io/AOS-REPORTS',
+  mailTo: '',                            // 링크 받을 이메일. 비워 두면 이 계정 이메일로 보냅니다.
+  shortsMaxSec: 180,                     // 이 길이 이하는 쇼츠로 보고 롱폼에서 뺍니다.
+  tz: 'Asia/Seoul'
+};
+
+/* ---------- 처음 한 번 실행: 매월 자동 실행 예약 ---------- */
+function setup() {
+  ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('collectLastMonth').timeBased().onMonthDay(11).atHour(9).inTimezone(CONFIG.tz).create();
+  ScriptApp.newTrigger('sendReportLink').timeBased().onMonthDay(12).atHour(18).inTimezone(CONFIG.tz).create();
+  Logger.log('예약 완료: 매월 11일 09시 수집, 12일 18시 링크 메일');
+}
+
+/* ---------- 지난달 데이터 수집 (매월 11일 자동, 또는 직접 실행해 테스트) ---------- */
+function collectLastMonth() {
+  const now = new Date();
+  const y = Number(fmt(now, 'yyyy')), m = Number(fmt(now, 'M'));
+  const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+  collectMonth(py, pm);
+}
+
+function collectMonth(year, month) {
+  const start = ymd(year, month, 1), end = ymd(year, month, daysIn(year, month));
+  const pStart = shiftMonth(year, month, -1), sixStart = shiftMonth(year, month, -5);
+  const today = fmt(new Date(), 'yyyy-MM-dd');
+  const label = `${year}년 ${month}월`, key = `${year}-${String(month).padStart(2, '0')}`;
+
+  // 채널 합계: 최근 6개월 (이달 포함)
+  const monthly = q({ startDate: sixStart.first, endDate: end, dimensions: 'month', sort: 'month',
+    metrics: 'views,estimatedMinutesWatched,subscribersGained,subscribersLost,averageViewPercentage,likes,comments' });
+  const mrow = mk => monthly.find(r => r.month === mk) || {};
+  const cur = mrow(key), prev = mrow(pStart.key);
+  const trend = f => monthly.map(f);
+  const hours = r => Math.round((r.estimatedMinutesWatched || 0) / 60);
+  const net = r => (r.subscribersGained || 0) - (r.subscribersLost || 0);
+
+  // 이달 업로드 롱폼
+  const ch = YouTube.Channels.list('contentDetails,statistics', { mine: true }).items[0];
+  const uploads = listUploads(ch.contentDetails.relatedPlaylists.uploads, start, end);
+  const details = videoDetails(uploads);
+  const longs = details.filter(v => v.durSec > CONFIG.shortsMaxSec)
+    .sort((a, b) => a.published < b.published ? -1 : 1);
+  const videos = longs.map(v => {
+    const t = q({ startDate: v.published, endDate: today, filters: `video==${v.id}`,
+      metrics: 'views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,likes,comments,shares,subscribersGained' })[0] || {};
+    const d7 = q({ startDate: v.published, endDate: [addDays(v.published, 6), today].sort()[0], filters: `video==${v.id}`, metrics: 'views' })[0] || {};
+    let ret = [];
+    try {
+      ret = q({ startDate: v.published, endDate: today, filters: `video==${v.id}`,
+        dimensions: 'elapsedVideoTimeRatio', metrics: 'audienceWatchRatio' }).map(r => r.audienceWatchRatio);
+    } catch (e) { Logger.log('시청 지속 곡선 없음: ' + v.id); }
+    const step = ret.length > 21 ? (ret.length - 1) / 20 : 1;
+    return { id: v.id, title: v.title, published: v.published, durSec: v.durSec,
+      views: t.views || 0, views7d: d7.views || 0, watchHours: hours(t),
+      avgViewPct: round1(t.averageViewPercentage || 0), avgViewSec: t.averageViewDuration || 0,
+      likes: t.likes || 0, comments: t.comments || 0, shares: t.shares || 0, subsGained: t.subscribersGained || 0,
+      ctr: null,
+      retention: ret.length > 21 ? Array.from({ length: 21 }, (_, i) => round3(ret[Math.round(i * step)])) : ret.map(round3) };
+  });
+
+  // 일별, 유형, 유입, 검색어, 시청자, 구독
+  const daily = q({ startDate: start, endDate: end, dimensions: 'day', sort: 'day', metrics: 'views' })
+    .map(r => ({ d: r.day, views: r.views }));
+  const ctype = q({ startDate: start, endDate: end, dimensions: 'creatorContentType', metrics: 'views,estimatedMinutesWatched' });
+  const typeName = { VIDEO_ON_DEMAND: '롱폼', SHORTS: '쇼츠', LIVE_STREAM: '라이브', STORY: '스토리' };
+  const ctMap = {};
+  ctype.forEach(r => { const n = typeName[r.creatorContentType] || '기타';
+    ctMap[n] = ctMap[n] || { label: n, views: 0, watchHours: 0 }; ctMap[n].views += r.views; ctMap[n].watchHours += hours(r); });
+  const contentType = Object.values(ctMap).sort((a, b) => b.views - a.views).slice(0, 3);
+
+  const tr = q({ startDate: start, endDate: end, dimensions: 'insightTrafficSourceType', metrics: 'views', sort: '-views' });
+  const trTotal = tr.reduce((a, r) => a + r.views, 0) || 1;
+  const traffic = tr.slice(0, 7).map(r => ({ label: TRAFFIC[r.insightTrafficSourceType] || r.insightTrafficSourceType, v: round1(r.views / trTotal * 100) }));
+
+  let searchTerms = [];
+  try {
+    searchTerms = q({ startDate: start, endDate: end, dimensions: 'insightTrafficSourceDetail', filters: 'insightTrafficSourceType==YT_SEARCH',
+      metrics: 'views', sort: '-views', maxResults: 10 }).map(r => ({ label: r.insightTrafficSourceDetail, v: r.views }));
+  } catch (e) { Logger.log('검색어 없음'); }
+
+  const ag = q({ startDate: start, endDate: end, dimensions: 'ageGroup,gender', metrics: 'viewerPercentage' });
+  const ages = {}, gender = { male: 0, female: 0 };
+  ag.forEach(r => { ages[r.ageGroup] = (ages[r.ageGroup] || 0) + r.viewerPercentage;
+    if (r.gender === 'male' || r.gender === 'female') gender[r.gender] += r.viewerPercentage; });
+  const age = Object.keys(ages).sort().map(k => ({ label: k.replace('age', '').replace('-', '–') + '세', v: round1(ages[k]) }));
+  gender.male = round1(gender.male); gender.female = round1(gender.female);
+
+  const dv = q({ startDate: start, endDate: end, dimensions: 'deviceType', metrics: 'views', sort: '-views' });
+  const dvTotal = dv.reduce((a, r) => a + r.views, 0) || 1;
+  const devices = dv.map(r => ({ label: DEVICE[r.deviceType] || r.deviceType, v: round1(r.views / dvTotal * 100) }));
+
+  const co = q({ startDate: start, endDate: end, dimensions: 'country', metrics: 'views', sort: '-views', maxResults: 25 });
+  const coTotal = co.reduce((a, r) => a + r.views, 0) || 1;
+  const countries = co.slice(0, 4).map(r => ({ label: COUNTRY[r.country] || r.country, v: round1(r.views / coTotal * 100) }));
+  const rest = co.slice(4).reduce((a, r) => a + r.views, 0);
+  if (rest) countries.push({ label: '기타', v: round1(rest / coTotal * 100) });
+
+  const ss = q({ startDate: start, endDate: end, dimensions: 'subscribedStatus', metrics: 'views' });
+  const ssTotal = ss.reduce((a, r) => a + r.views, 0) || 1;
+  const subscribedViewPct = round1(((ss.find(r => r.subscribedStatus === 'SUBSCRIBED') || {}).views || 0) / ssTotal * 100);
+
+  const top = q({ startDate: start, endDate: end, dimensions: 'video', metrics: 'views', sort: '-views', maxResults: 10 });
+  const sbv = q({ startDate: start, endDate: end, dimensions: 'video', metrics: 'subscribersGained', sort: '-subscribersGained', maxResults: 5 });
+  const titles = titleMap(top.map(r => r.video).concat(sbv.map(r => r.video)));
+  const newIds = new Set(details.map(v => v.id));
+
+  const data = {
+    meta: { sample: false, slug: CONFIG.slug, player: CONFIG.player, playerEn: CONFIG.playerEn, team: CONFIG.team,
+      channel: CONFIG.channel, handle: CONFIG.handle, url: CONFIG.url,
+      periodLabel: label, periodStart: start, periodEnd: end, collected: today, sent: '' },
+    summary: { headline: '', takeaways: [] },
+    kpis: [
+      { label: '채널 조회수', fmt: 'num', value: cur.views || 0, prev: prev.views || 0, trend: trend(r => r.views || 0) },
+      { label: '시청 시간', fmt: 'hours', value: hours(cur), prev: hours(prev), trend: trend(hours) },
+      { label: '구독자 순증', fmt: 'signed', value: net(cur), prev: net(prev), trend: trend(net) },
+      { label: '평균 시청 지속률', fmt: 'pct', value: round1(cur.averageViewPercentage || 0), prev: round1(prev.averageViewPercentage || 0), trend: trend(r => round1(r.averageViewPercentage || 0)) },
+      { label: '좋아요', fmt: 'num', value: cur.likes || 0, prev: prev.likes || 0, trend: trend(r => r.likes || 0) },
+      { label: '댓글', fmt: 'num', value: cur.comments || 0, prev: prev.comments || 0, trend: trend(r => r.comments || 0) }
+    ],
+    videos, channelHeadline: '', daily,
+    monthly: monthly.map(r => ({ m: Number(r.month.slice(5)) + '월', views: r.views || 0, watchHours: hours(r), subsNet: net(r) })),
+    contentType,
+    topVideos: top.map(r => ({ title: titles[r.video] || r.video, views: r.views, isNew: newIds.has(r.video) })),
+    traffic, searchTerms, age, gender, devices, countries,
+    subsHeadline: '',
+    subs: { gained: cur.subscribersGained || 0, lost: cur.subscribersLost || 0, total: Number(ch.statistics.subscriberCount), subscribedViewPct },
+    subsByVideo: sbv.filter(r => r.subscribersGained > 0).map(r => ({ label: titles[r.video] || r.video, v: r.subscribersGained })),
+    insights: { good: [], improve: [], next: [] },
+    allUploads: details.map(v => ({ id: v.id, title: v.title, published: v.published, durSec: v.durSec }))
+  };
+
+  const path = `raw/${CONFIG.slug}/${key}.json`;
+  putGithub(path, JSON.stringify(data, null, 1), `${CONFIG.playerEn} ${key} analytics data`);
+  Logger.log(`완료: ${path} (롱폼 ${videos.length}편, 조회수 ${data.kpis[0].value})`);
+}
+
+/* ---------- 12일 저녁: 리포트 링크 메일 ---------- */
+function sendReportLink() {
+  const now = new Date(), y = Number(fmt(now, 'yyyy')), m = Number(fmt(now, 'M'));
+  const p = shiftMonth(y, m, -1);
+  const url = `${CONFIG.site}/${CONFIG.slug}/${p.key}/`;
+  const ok = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true }).getResponseCode() === 200;
+  const to = CONFIG.mailTo || Session.getEffectiveUser().getEmail();
+  const label = `${p.key.slice(0, 4)}년 ${Number(p.key.slice(5))}월`;
+  if (ok) {
+    MailApp.sendEmail({ to, subject: `[APEX of SPORTS] ${CONFIG.player} ${label} 유튜브 리포트`,
+      htmlBody: `<p>${CONFIG.team} ${CONFIG.player} 선수 공식 유튜브 ${label} 사후결과보고서입니다.</p><p><a href="${url}">${url}</a></p>` });
+  } else {
+    MailApp.sendEmail({ to, subject: `[확인 필요] ${CONFIG.player} ${label} 리포트가 아직 올라오지 않았습니다`,
+      htmlBody: `<p>${url} 페이지를 열 수 없습니다. 데이터 수집(11일)과 리포트 생성(12일)이 정상적으로 끝났는지 확인해 주세요.</p>` });
+  }
+}
+
+/* ---------- 도구 ---------- */
+function q(opt) {
+  const params = Object.assign({}, opt); delete params.startDate; delete params.endDate; delete params.metrics;
+  params.ids = 'channel==MINE'; params.startDate = opt.startDate; params.endDate = opt.endDate; params.metrics = opt.metrics;
+  const res = YouTubeAnalytics.Reports.query(params);
+  const h = (res.columnHeaders || []).map(c => c.name);
+  return (res.rows || []).map(row => Object.fromEntries(row.map((v, i) => [h[i], v])));
+}
+function listUploads(playlistId, start, end) {
+  const out = []; let token;
+  do {
+    const r = YouTube.PlaylistItems.list('contentDetails', { playlistId, maxResults: 50, pageToken: token });
+    let older = false;
+    r.items.forEach(it => { const d = fmt(new Date(it.contentDetails.videoPublishedAt), 'yyyy-MM-dd');
+      if (d >= start && d <= end) out.push(it.contentDetails.videoId); if (d < start) older = true; });
+    token = older ? null : r.nextPageToken;
+  } while (token);
+  return out;
+}
+function videoDetails(ids) {
+  const out = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    YouTube.Videos.list('snippet,contentDetails', { id: ids.slice(i, i + 50).join(',') }).items.forEach(v => out.push({
+      id: v.id, title: v.snippet.title, published: fmt(new Date(v.snippet.publishedAt), 'yyyy-MM-dd'), durSec: isoSec(v.contentDetails.duration) }));
+  }
+  return out;
+}
+function titleMap(ids) {
+  const m = {}, u = [...new Set(ids)];
+  for (let i = 0; i < u.length; i += 50) YouTube.Videos.list('snippet', { id: u.slice(i, i + 50).join(',') }).items.forEach(v => m[v.id] = v.snippet.title);
+  return m;
+}
+function putGithub(path, text, message) {
+  const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+  if (!token) throw new Error('스크립트 속성에 GITHUB_TOKEN 이 없습니다.');
+  const api = `https://api.github.com/repos/${CONFIG.repo}/contents/${path}`;
+  const headers = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' };
+  const got = UrlFetchApp.fetch(api, { headers, muteHttpExceptions: true });
+  const body = { message, content: Utilities.base64Encode(text, Utilities.Charset.UTF_8) };
+  if (got.getResponseCode() === 200) body.sha = JSON.parse(got.getContentText()).sha;
+  const res = UrlFetchApp.fetch(api, { method: 'put', headers, contentType: 'application/json', payload: JSON.stringify(body), muteHttpExceptions: true });
+  if (res.getResponseCode() >= 300) throw new Error('GitHub 업로드 실패: ' + res.getResponseCode() + ' ' + res.getContentText());
+}
+function fmt(d, p) { return Utilities.formatDate(d, CONFIG.tz, p); }
+function ymd(y, m, d) { return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+function daysIn(y, m) { return new Date(y, m, 0).getDate(); }
+function shiftMonth(y, m, k) { const t = new Date(y, m - 1 + k, 1); const yy = t.getFullYear(), mm = t.getMonth() + 1;
+  return { key: `${yy}-${String(mm).padStart(2, '0')}`, first: ymd(yy, mm, 1) }; }
+function addDays(s, n) { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function isoSec(s) { const m = s.match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/) || []; return (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0); }
+function round1(n) { return Math.round(n * 10) / 10; }
+function round3(n) { return Math.round(n * 1000) / 1000; }
+
+const TRAFFIC = { SUBSCRIBER: '탐색 기능', RELATED_VIDEO: '추천 동영상', YT_SEARCH: 'YouTube 검색', YT_CHANNEL: '채널 페이지',
+  SHORTS: '쇼츠 피드', EXT_URL: '외부', NO_LINK_OTHER: '직접 입력·알 수 없음', PLAYLIST: '재생목록', YT_PLAYLIST_PAGE: '재생목록 페이지',
+  NOTIFICATION: '알림', END_SCREEN: '최종 화면', YT_OTHER_PAGE: '기타 YouTube 기능', HASHTAGS: '해시태그', ADVERTISING: '광고',
+  NO_LINK_EMBEDDED: '퍼가기', CAMPAIGN_CARD: '캠페인 카드', ANNOTATION: '카드·특수효과', SOUND_PAGE: '사운드 페이지', LIVE_REDIRECT: '라이브 리디렉션', VIDEO_REMIXES: '리믹스' };
+const DEVICE = { MOBILE: '휴대폰', DESKTOP: '컴퓨터', TV: 'TV', TABLET: '태블릿', GAME_CONSOLE: '게임 콘솔', UNKNOWN_PLATFORM: '기타' };
+const COUNTRY = { KR: '대한민국', US: '미국', JP: '일본', VN: '베트남', CN: '중국', TW: '대만', TH: '태국', PH: '필리핀', ID: '인도네시아',
+  CA: '캐나다', AU: '호주', DE: '독일', GB: '영국', FR: '프랑스', BR: '브라질', SG: '싱가포르', MY: '말레이시아', HK: '홍콩' };
