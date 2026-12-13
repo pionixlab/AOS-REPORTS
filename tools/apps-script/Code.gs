@@ -57,7 +57,7 @@ function collectMonth(year, month) {
   // 이달 업로드 롱폼
   const uploads = listUploads(ch.contentDetails.relatedPlaylists.uploads, start, end);
   const details = videoDetails(uploads);
-  const longs = details.filter(v => v.durSec > CONFIG.shortsMaxSec)
+  const longs = details.filter(v => v.durSec > CONFIG.shortsMaxSec && v.privacy === 'public')  // 비공개·일부공개는 임베드 재생이 안 되므로 제외
     .sort((a, b) => a.published < b.published ? -1 : 1);
   const videos = longs.map(v => {
     const t = q({ startDate: v.published, endDate: today, filters: `video==${v.id}`,
@@ -147,12 +147,12 @@ function collectMonth(year, month) {
     subs: { gained: cur.subscribersGained || 0, lost: cur.subscribersLost || 0, total: Number(ch.statistics.subscriberCount), subscribedViewPct },
     subsByVideo: sbv.filter(r => r.subscribersGained > 0).map(r => ({ label: titles[r.video] || r.video, v: r.subscribersGained })),
     insights: { good: [], improve: [], next: [] },
-    allUploads: details.map(v => ({ id: v.id, title: v.title, published: v.published, durSec: v.durSec }))
+    allUploads: details.map(v => ({ id: v.id, title: v.title, published: v.published, durSec: v.durSec, privacy: v.privacy }))
   };
 
   const path = `raw/${CONFIG.slug}/${key}.json`;
   putGithub(path, JSON.stringify(data, null, 1), `${CONFIG.playerEn} ${key} analytics data`);
-  Logger.log(`완료: ${path} (롱폼 ${videos.length}편, 조회수 ${data.kpis[0].value})`);
+  Logger.log(`완료: ${path} (공개 롱폼 ${videos.length}편 / 이달 업로드 ${details.length}편, 조회수 ${data.kpis[0].value})`);
 }
 
 /* ---------- 12일 저녁: 리포트 링크 메일 ---------- */
@@ -195,8 +195,9 @@ function listUploads(playlistId, start, end) {
 function videoDetails(ids) {
   const out = [];
   for (let i = 0; i < ids.length; i += 50) {
-    YouTube.Videos.list('snippet,contentDetails', { id: ids.slice(i, i + 50).join(',') }).items.forEach(v => out.push({
-      id: v.id, title: v.snippet.title, published: fmt(new Date(v.snippet.publishedAt), 'yyyy-MM-dd'), durSec: isoSec(v.contentDetails.duration) }));
+    YouTube.Videos.list('snippet,contentDetails,status', { id: ids.slice(i, i + 50).join(',') }).items.forEach(v => out.push({
+      id: v.id, title: v.snippet.title, published: fmt(new Date(v.snippet.publishedAt), 'yyyy-MM-dd'), durSec: isoSec(v.contentDetails.duration),
+      privacy: v.status.privacyStatus }));
   }
   return out;
 }
