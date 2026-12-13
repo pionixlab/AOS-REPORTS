@@ -16,6 +16,7 @@ a{color:inherit}
 .hero{position:relative;min-height:clamp(340px,44vw,560px);display:flex;align-items:flex-end;background:#000 center/cover;background-image:var(--bgimg,url(brand/kv-gradient.webp))}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 30%,#070708f2)}
 .hero .wrap{position:relative;z-index:1;width:100%;padding-block:40px}
+@media(max-width:600px){.hero{background-position:72% center}.hero::after{background:linear-gradient(180deg,#07070833 0%,#070708b3 40%,#070708f5 75%)}}
 .id{display:flex;gap:clamp(16px,3vw,32px);align-items:flex-end;flex-wrap:wrap}
 .avatar{width:clamp(96px,12vw,148px);aspect-ratio:1;border-radius:24px;background:var(--panel) center/cover;border:3px solid var(--acc);display:grid;place-items:center;font:800 44px Archivo,sans-serif;color:var(--acc);flex:none}
 .who{margin:0;color:#ffffffd9;font-size:17px}
