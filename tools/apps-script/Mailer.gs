@@ -6,13 +6,15 @@
  */
 const MAIL = {
   site: 'https://pionixlab.github.io/AOS-REPORTS',
+  // active: false 인 선수는 확인·발송에서 뺍니다. 표식 수집이 준비되면 true 로 바꿉니다.
   players: [
-    { slug: 'zeka', team: '한화생명e스포츠', name: '제카(ZEKA)', channel: '제카77' },
-    { slug: 'pyosik', team: '농심레드포스', name: '표식(PYOSIK)', channel: '다표너TV' }
+    { slug: 'zeka', team: '한화생명e스포츠', name: '제카(ZEKA)', channel: '제카77', active: true },
+    { slug: 'pyosik', team: '농심레드포스', name: '표식(PYOSIK)', channel: '다표너TV', active: false }
   ],
   to: ['richlee@pionixlab.com', 'tpasportsagency@gmail.com', 'shadowcorporation@naver.com'],
   bcc: ['seojiyoon@pionixlab.com', 'jun_sir@pionixlab.com'],
   alertTo: 'richlee@pionixlab.com',
+  testTo: 'ujin8727@naver.com',          // testSend 로 실제와 같은 메일을 이 주소에만 보냅니다.
   subject: '[ 파이오닉스랩 ] AOS COMPANY 롤 유튜브 대행 월간 보고서',
   senderName: '파이오닉스랩',
   tz: 'Asia/Seoul'
@@ -33,16 +35,16 @@ function sendMonthlyReport() {
   sendFor(py, pm, false);
 }
 
-/* ---------- 확인용: 지난달 메일을 담당자에게만 미리 보내 봅니다 ---------- */
-function previewToMe() {
+/* ---------- 테스트: 지난달 메일을 testTo 주소에만 실제와 똑같이 보냅니다 ---------- */
+function testSend() {
   const now = new Date();
   const y = Number(fmtM(now, 'yyyy')), m = Number(fmtM(now, 'M'));
-  sendFor(m === 1 ? y - 1 : y, m === 1 ? 12 : m - 1, true);
+  sendFor(m === 1 ? y - 1 : y, m === 1 ? 12 : m - 1, MAIL.testTo);
 }
 
-function sendFor(year, month, preview) {
+function sendFor(year, month, testTo) {
   const key = `${year}-${String(month).padStart(2, '0')}`, label = `${year}년 ${month}월`;
-  const items = MAIL.players.map(p => {
+  const items = MAIL.players.filter(p => p.active).map(p => {
     const url = `${MAIL.site}/${p.slug}/${key}/`;
     const res = UrlFetchApp.fetch(url + 'data.json', { muteHttpExceptions: true, followRedirects: true });
     let ok = false, why = '페이지 없음 (HTTP ' + res.getResponseCode() + ')';
@@ -85,9 +87,9 @@ function sendFor(year, month, preview) {
     items.map(i => `- ${i.team} ${i.name} (${i.channel}): ${i.url}`).join('\n') +
     `\n\n궁금하신 점은 이 메일로 회신해 주시기 바랍니다. 감사합니다.\n\n파이오닉스랩 드림`;
 
-  if (preview) {
-    MailApp.sendEmail({ to: MAIL.alertTo, name: MAIL.senderName, subject: '[미리보기] ' + MAIL.subject, body: plain, htmlBody: html });
-    Logger.log('미리보기 발송: ' + MAIL.alertTo);
+  if (testTo) {
+    MailApp.sendEmail({ to: testTo, name: MAIL.senderName, subject: MAIL.subject, body: plain, htmlBody: html });
+    Logger.log('테스트 발송 완료: ' + testTo);
   } else {
     MailApp.sendEmail({ to: MAIL.to.join(','), bcc: MAIL.bcc.join(','), name: MAIL.senderName, subject: MAIL.subject, body: plain, htmlBody: html });
     Logger.log('발송 완료: ' + MAIL.to.join(', ') + ' / 숨은 참조 ' + MAIL.bcc.join(', '));
