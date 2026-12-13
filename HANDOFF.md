@@ -1,6 +1,6 @@
 # 인수인계: APEX of SPORTS 선수 유튜브 월간 리포트 자동화
 
-이 문서는 다른 AI 또는 새 작업 세션이 이 프로젝트를 이어받기 위한 정리입니다. (작성 2026-12-13)
+이 문서는 다른 AI 또는 새 작업 세션이 이 프로젝트를 이어받기 위한 정리입니다. (작성 2026-12-13, 갱신 2026-12-14)
 
 ## 1. 목표
 
@@ -8,7 +8,7 @@
 - 매달 **사후결과보고서**를 클라이언트에게 보내야 함
 - 보고서는 **웹페이지 링크** 하나로 보냄. 이달 업로드한 롱폼 4편이 임베드되어 바로 재생되고, 채널 분석이 자세히 들어감
 - 발신 명의는 **APEX of SPORTS (AOS 컴퍼니)**. 로고·키비주얼 사용
-- **매월 12일**에 자동으로 지난달 리포트를 만들고 **이메일로 링크**를 받는 것이 최종 목표
+- **매월 12일**에 자동으로 지난달 리포트를 만들고 **이메일로 링크**를 보내는 것이 최종 목표 (발송 설정은 아래 9번)
 - 사용자는 비개발자. 모든 안내와 답변은 **한국어로만** 해야 함
 
 ## 2. 대상 채널 (두 채널 모두 사용자가 소유자, 채널 선택 화면 없이 계정에 직접 연결됨)
@@ -26,7 +26,7 @@ API 테스트로 확인한 **2026년 11월 실제 수치** (Studio와 일치 확
 
 - GitHub 저장소: `pionixlab/AOS-REPORTS` (Public, 브랜치 `main`)
 - GitHub Pages 주소: `https://pionixlab.github.io/AOS-REPORTS/`
-  - Pages 설정(Settings → Pages → main / root)은 사용자에게 안내함. **실제로 켜졌는지는 아직 확인하지 못함**
+  - Pages 켜짐 (main / root, 2026-12-14 확인)
 - 시안: `/sample/zeka/`, `/sample/pyosik/` (예시 수치, 상단에 "시안" 띠 표시)
 - 저장소가 Public이라 리포트 데이터(JSON)도 공개됨. 사용자에게 알렸고, 실제 데이터 올리기 전 공개 범위 결정이 남아 있음
 
@@ -41,7 +41,8 @@ assets/players/<slug>/     profile.webp(정사각), bg.webp(16:9 배경)
 sample/<slug>/             시안 (index.html + data.json)
 raw/<slug>/<YYYY-MM>.json  Apps Script 가 매달 올리는 원본 분석 데이터 (아직 없음)
 <slug>/<YYYY-MM>/          실제 월별 리포트 (index.html + data.json) ← 매달 만들어야 함
-tools/apps-script/Code.gs  분석 데이터 자동 수집 스크립트
+tools/apps-script/Code.gs  분석 데이터 자동 수집 스크립트 (채널 소유 계정마다 하나)
+tools/apps-script/Mailer.gs  링크 메일 발송 스크립트 (richlee@pionixlab.com 계정)
 tools/apps-script/설정방법.md  사용자용 설정 안내
 tools/make_sample.py       시안 예시 데이터 생성기
 ```
@@ -63,49 +64,53 @@ API로 가져올 수 없는 것: 썸네일 노출수·클릭률, 48시간 조회
 
 ## 5. 완료된 것
 
-- [x] 브랜드·선수 이미지 정리 및 웹용 변환
-- [x] 리포트 디자인·템플릿, 두 선수 시안 (예시 수치, 제카는 실제 채널 규모에 맞춤)
-- [x] GitHub 저장소 업로드
-- [x] YouTube Analytics API 테스트: 두 채널 모두 성공, 수치 Studio와 일치
-- [x] 자동 수집 Apps Script 작성 (`tools/apps-script/Code.gs`, 문법 검사만 완료. **실제 실행은 아직 안 됨**)
+- [x] 브랜드·선수 이미지 정리, 리포트 디자인·템플릿, 두 선수 시안
+- [x] GitHub Pages 켜짐 확인
+- [x] GitHub 토큰 `aos-reports-apps-script-2026` (AOS-REPORTS만, Contents 읽기·쓰기, 2027-12-14 만료). 같은 이름 없는 옛 토큰 `aos-reports-apps-script`(미사용, 2027-03-12 만료)는 지워도 됨
+- [x] **제카 Apps Script** (김건우 gunwoo8952@gmail.com 계정, 프로젝트 "AOS 리포트 - 제카"): 수집 성공, 매월 11일 09시 수집 예약
+- [x] **메일 Apps Script** (richlee@pionixlab.com 계정, 프로젝트 "AOS 리포트 - 메일 발송"): 매월 12일 18시 발송 예약, ujin8727@naver.com 테스트 발송 완료
+- [x] **제카 2026년 11월 리포트** `zeka/2026-11/` (롱폼 4편은 사용자 지정: 12/1~12/13 공개분)
+- [ ] **표식**: 표식 채널 계정 로그인이 안 되어 보류. 준비되면 6번 4단계 진행 후 Mailer.gs 의 pyosik `active: true`
 
-## 6. 남은 일 (순서대로)
+## 6. 남은 일
 
-1. **GitHub Pages 켜짐 확인**: `https://pionixlab.github.io/AOS-REPORTS/sample/zeka/` 가 열리는지
-2. **GitHub 토큰 생성** (사용자 직접): Fine-grained, 저장소 `AOS-REPORTS` 만, Contents: Read and write, 1년
-3. **제카 Apps Script 설정** (제카 채널 소유 Google 계정, `설정방법.md` 참고)
-   - script.google.com 새 프로젝트 → Code.gs 붙여넣기 → 서비스에 YouTube Data API v3, YouTube Analytics API 추가 → 스크립트 속성 `GITHUB_TOKEN`
-   - `collectLastMonth` 실행 → 권한 허용(사용자 직접) → `raw/zeka/2026-11.json` 이 저장소에 생기는지 확인 → `setup` 실행(매월 11일 수집, 12일 18시 메일 예약)
-4. **표식 Apps Script 설정**: 같은 과정, Code.gs 맨 위 CONFIG 3줄만 변경
+1. **표식 Apps Script 설정** (표식 채널 소유 Google 계정): `설정방법.md` 그대로, Code.gs 맨 위 CONFIG 만 변경
    ```javascript
    slug: 'pyosik',
    player: '표식', playerEn: 'PYOSIK', team: '농심레드포스',
    channel: '다표너TV', handle: '@pyosik-e8j', url: 'https://www.youtube.com/@pyosik-e8j',
    ```
-5. **실제 11월 리포트 제작** (raw 데이터가 올라오면): 아래 7번 절차로 `zeka/2026-11/`, `pyosik/2026-11/` 생성 후 사용자 확인
-6. **Apps Script 실행 중 오류가 나면** 로그를 보고 Code.gs 수정. 특히 확인할 부분: `creatorContentType`, `elapsedVideoTimeRatio`(시청 지속 곡선), `insightTrafficSourceDetail`(검색어) 쿼리
-7. **매월 12일 자동 리포트 생성 예약**: Claude 예약 작업 등으로 매월 12일 오전(한국 시간)에 7번 절차 실행
-8. **사용자 결정 사항 받기** (아직 미정)
-   - 리포트 받을 이메일 주소 (Code.gs `CONFIG.mailTo`, 비우면 스크립트 실행 계정 이메일)
-   - 클라이언트에게 직접 보낼지, 사용자가 검수 후 전달할지 (권장: 검수 후 전달)
-   - 롱폼 기준: "해당 월 1일~말일 업로드, 3분 초과" (현재 구현). 4편보다 많거나 적을 때 처리
-   - 저장소 공개 범위 (Public 유지 / GitHub Pro로 비공개 / 다른 호스팅)
-   - 수신처·발신 표기 문구, 담당자 연락처 표기 여부
+   끝나면 richlee 계정 "AOS 리포트 - 메일 발송" 프로젝트에서 pyosik 의 `active` 를 `true` 로 바꾸고 저장
+2. **제카 11월 리포트 수치 보강**: 12/11·12/13 영상은 분석 반영 전이라 "집계 중". 며칠 뒤 제카 프로젝트에서 `collectLastMonth` 를 다시 실행하고 리포트 data.json 의 수치·문구를 갱신. 다시 수집할 때 새 영상이 끼지 않도록 제카 프로젝트 스크립트 속성 `VIDEOS_2026-11` 에 4편 ID(`_eWcFu7XMeg,vhz-po6hW7g,ZvxQzuEebnc,RnKS8rEmrDg`)를 넣어 둘 것
+3. **사용자 결정 남은 것**: 저장소 공개 범위(Public 유지 여부), 11월 리포트를 고객에게 언제 보낼지(12일이 지나 자동 발송 대상 아님 → Mailer 의 `sendMonthlyReport` 를 직접 실행하면 즉시 발송)
 
-## 7. 매달 리포트 만드는 절차 (12일)
+## 롱폼 선정 기준 (Code.gs `pickReportVideos`)
 
-1. `raw/<slug>/<YYYY-MM>.json` 읽기 (Apps Script 가 11일에 올림)
-2. 내용 검토: `videos` 가 이달 롱폼 목록. 4편이 아니면 `allUploads` 를 보고 사용자 기준에 맞게 정리
-3. 수치를 근거로 한국어 글 필드 작성 (4번 항목 목록). 수치에 없는 주장은 쓰지 않음
-4. `meta.sent` 에 발행일, `meta.sample` = false
+- 스크립트 속성 `VIDEOS_<YYYY-MM>` 에 영상 ID(쉼표 구분)가 있으면 그 영상들
+- 없으면: 지난달 raw 에 들어간 영상 이후(지난 raw 가 없으면 그달 1일부터) **수집일까지 공개된** 롱폼(공개 상태, 3분 초과)
+- 업로드가 다음 달 초로 밀려도 빠지거나 두 번 들어가지 않음. 영상 공개일이 집계 기간 밖이면 페이지 제목이 "이번 보고서 롱폼"으로 바뀜
+- 공개 3~4일 이내 영상은 분석 수치가 0일 수 있음 → 페이지에 "집계 중"으로 표시됨 (report.js `pending`)
+
+## 7. 매달 리포트 만드는 절차 (12일 오전)
+
+1. `raw/<slug>/<YYYY-MM>.json` 읽기 (Apps Script 가 11일 09시에 올림). Mailer.gs 에서 `active: true` 인 선수만 대상
+2. 내용 검토: `videos` 가 보고서 롱폼. 0편이거나 이상하면 사용자에게 확인
+3. 수치를 근거로 한국어 글 필드 작성: `summary.headline`(강조 `**굵게**`), `summary.takeaways`(3개), `channelHeadline`, `subsHeadline`, `insights.good/improve/next`. **수치에 없는 주장은 쓰지 않음.** 집계 중(조회수 0, 공개 4일 이내) 영상은 수치를 언급하지 않음
+4. `meta.sent` = 발행일, `meta.sample` = false, `allUploads` 는 지우고 저장
 5. `<slug>/<YYYY-MM>/index.html` = `template.html` 복사, `<slug>/<YYYY-MM>/data.json` = 완성 데이터
-6. 커밋·푸시 → 1~2분 뒤 `https://pionixlab.github.io/AOS-REPORTS/<slug>/<YYYY-MM>/` 확인
-7. 12일 18시에 Apps Script 가 링크를 이메일로 보냄
+6. 커밋·푸시 → 1~2분 뒤 `https://pionixlab.github.io/AOS-REPORTS/<slug>/<YYYY-MM>/` 열어 확인
+7. 12일 18시에 메일 스크립트가 페이지(시안 아님, 요약 있음)를 확인하고 발송. 미완성이면 richlee 에게만 "확인 필요" 메일
 
 ## 8. 작업 환경 메모
 
-- 지난 세션은 클라우드에서 돌아가서 사용자 컴퓨터 브라우저를 쓸 수 없었음 (Remote Control 폴더가 "클라우드 세션에 제공되지 않음" 상태)
-- 브라우저 작업(Apps Script 설정 등)은 **사용자 컴퓨터에서 직접 실행되는 Claude 세션**(Claude 데스크톱 앱의 Claude Code)에서 하는 것이 확실함
-- 사용자 작업 폴더 예: `C:\Users\user\OneDrive\Desktop\CLAUD\AOS-REPORTS`
-- 로그인, 권한 허용, GitHub 본인 확인은 반드시 사용자가 직접 함. 비밀번호·토큰을 채팅으로 받지 말 것
-- 참고 자료: 기존 리포트는 Notion 페이지(배너 + 롱폼 4편 임베드 + Studio 개요 캡처) 형식이었고, 사용자가 "더 나은 구성이면 바꿔도 된다, 채널 분석을 더 자세히" 요청해서 현재 구성이 됨
+- 브라우저 작업은 Claude 데스크톱 앱의 내장 브라우저로 진행함. Google 계정: richlee@pionixlab.com(기본, /u/0), gunwoo8952@gmail.com(제카, /u/1)
+- Apps Script 편집기에 코드를 넣을 때: 편집기 페이지에서 raw.githubusercontent.com 의 커밋 고정 주소를 fetch 해 `monaco.editor.getModels()[0].setValue()` 로 넣고 SHA-256 으로 원본과 비교한 뒤 Ctrl+S
+- 로그인, 권한 허용, 토큰 붙여넣기는 반드시 사용자가 직접 함. 비밀번호·토큰을 채팅으로 받지 말 것
+- YouTube Analytics API 주의: `month` 차원은 시작·끝 날짜 모두 1일, `creatorContentType` 값은 `videoOnDemand`/`shorts` 같은 카멜 표기로 옴
+
+## 9. 메일 발송 설정 (Mailer.gs)
+
+- 보내는 계정: richlee@pionixlab.com (표시 이름 "파이오닉스랩")
+- 받는 사람: richlee@pionixlab.com, tpasportsagency@gmail.com, shadowcorporation@naver.com / 숨은 참조: seojiyoon@pionixlab.com, jun_sir@pionixlab.com
+- 제목: `[ 파이오닉스랩 ] AOS COMPANY 롤 유튜브 대행 월간 보고서` (사용자가 지정한 그대로)
+- 활성 선수의 보고서가 모두 완성됐을 때만 한 통으로 발송. `testSend` 는 ujin8727@naver.com 에만 같은 메일을 보냄
