@@ -81,9 +81,11 @@ function collectMonth(year, month) {
   const daily = q({ startDate: start, endDate: end, dimensions: 'day', sort: 'day', metrics: 'views' })
     .map(r => ({ d: r.day, views: r.views }));
   const ctype = q({ startDate: start, endDate: end, dimensions: 'creatorContentType', metrics: 'views,estimatedMinutesWatched' });
-  const typeName = { VIDEO_ON_DEMAND: '롱폼', SHORTS: '쇼츠', LIVE_STREAM: '라이브', STORY: '스토리' };
+  // API 값이 VIDEO_ON_DEMAND 또는 videoOnDemand 형태로 올 수 있어 대소문자·밑줄을 무시하고 비교
+  const typeName = { videoondemand: '롱폼', shorts: '쇼츠', livestream: '라이브', story: '스토리' };
   const ctMap = {};
-  ctype.forEach(r => { const n = typeName[r.creatorContentType] || '기타';
+  Logger.log('콘텐츠 유형 원본: ' + ctype.map(r => `${r.creatorContentType}=${r.views}`).join(', '));
+  ctype.forEach(r => { const n = typeName[String(r.creatorContentType).replace(/_/g, '').toLowerCase()] || '기타';
     ctMap[n] = ctMap[n] || { label: n, views: 0, watchHours: 0 }; ctMap[n].views += r.views; ctMap[n].watchHours += hours(r); });
   const contentType = Object.values(ctMap).sort((a, b) => b.views - a.views).slice(0, 3);
 
