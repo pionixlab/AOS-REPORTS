@@ -308,9 +308,14 @@
  ],
  "contentType": [
   {
-   "label": "기타",
-   "views": 28440,
-   "watchHours": 153
+   "label": "롱폼",
+   "views": 27702,
+   "watchHours": 151
+  },
+  {
+   "label": "쇼츠",
+   "views": 738,
+   "watchHours": 2
   }
  ],
  "topVideos": [
