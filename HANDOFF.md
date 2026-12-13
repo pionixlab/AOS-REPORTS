@@ -68,7 +68,7 @@ API로 가져올 수 없는 것: 썸네일 노출수·클릭률, 48시간 조회
 - [x] GitHub Pages 켜짐 확인
 - [x] GitHub 토큰 `aos-reports-apps-script-2026` (AOS-REPORTS만, Contents 읽기·쓰기, 2027-12-14 만료). 같은 이름 없는 옛 토큰 `aos-reports-apps-script`(미사용, 2027-03-12 만료)는 지워도 됨
 - [x] **제카 Apps Script** (김건우 gunwoo8952@gmail.com 계정, 프로젝트 "AOS 리포트 - 제카"): 수집 성공, 매월 11일 09시 수집 예약
-- [x] **메일 Apps Script** (richlee@pionixlab.com 계정, 프로젝트 "AOS 리포트 - 메일 발송"): 매월 12일 18시 발송 예약, ujin8727@naver.com 테스트 발송 완료
+- [x] **메일 Apps Script** (richlee@pionixlab.com 계정, 프로젝트 "AOS 리포트 - 메일 발송", 웹 앱 배포됨): 매월 12일 13시 발송 확인 요청 → 사용자가 확인 페이지 버튼을 눌러야 고객 발송 (사용자 요청, 2026-12-14)
 - [x] **제카 2026년 11월 리포트** `zeka/2026-11/` (롱폼 4편은 사용자 지정: 12/1~12/13 공개분). 사용자 컨펌 후 2026-12-14 03:04 고객 메일 발송 완료 (Mailer `sendMonthlyReport` 수동 실행)
 - [ ] **표식**: 표식 채널 계정 로그인이 안 되어 보류. 준비되면 6번 4단계 진행 후 Mailer.gs 의 pyosik `active: true`
 
@@ -83,7 +83,7 @@ API로 가져올 수 없는 것: 썸네일 노출수·클릭률, 48시간 조회
    끝나면 richlee 계정 "AOS 리포트 - 메일 발송" 프로젝트에서 pyosik 의 `active` 를 `true` 로 바꾸고 저장
 2. **제카 11월 리포트 수치 보강**: 12/11·12/13 영상은 분석 반영 전이라 "집계 중". 며칠 뒤 제카 프로젝트에서 `collectLastMonth` 를 다시 실행하고 리포트 data.json 의 수치·문구를 갱신. 다시 수집할 때 새 영상이 끼지 않도록 제카 프로젝트 스크립트 속성 `VIDEOS_2026-11` 에 4편 ID(`_eWcFu7XMeg,vhz-po6hW7g,ZvxQzuEebnc,RnKS8rEmrDg`)를 넣어 둘 것
 3. **사용자 결정 남은 것**: 저장소 공개 범위(Public 유지 여부)
-4. 첫 자동 주기: 2027-01-11 수집 → 01-12 10:23 Claude 예약 작업(리포트 생성) → 01-12 18시 메일
+4. 첫 자동 주기: 2027-01-11 수집 → 01-12 10:23 Claude 예약 작업(리포트 생성) → 01-12 13시 richlee 에게 발송 확인 요청 → 사용자가 확인 후 버튼으로 발송
 
 ## 롱폼 선정 기준 (Code.gs `pickReportVideos`)
 
@@ -100,7 +100,7 @@ API로 가져올 수 없는 것: 썸네일 노출수·클릭률, 48시간 조회
 4. `meta.sent` = 발행일, `meta.sample` = false, `allUploads` 는 지우고 저장
 5. `<slug>/<YYYY-MM>/index.html` = `template.html` 복사, `<slug>/<YYYY-MM>/data.json` = 완성 데이터
 6. 커밋·푸시 → 1~2분 뒤 `https://pionixlab.github.io/AOS-REPORTS/<slug>/<YYYY-MM>/` 열어 확인
-7. 12일 18시에 메일 스크립트가 페이지(시안 아님, 요약 있음)를 확인하고 발송. 미완성이면 richlee 에게만 "확인 필요" 메일
+7. 12일 13시에 메일 스크립트가 페이지(시안 아님, 요약 있음)를 확인하고 richlee 에게 "발송 확인 요청" 메일. 사용자가 확인 페이지에서 "고객에게 발송"을 눌러야 발송됨. 미완성이면 "확인 필요" 메일
 
 ## 8. 작업 환경 메모
 
@@ -114,4 +114,7 @@ API로 가져올 수 없는 것: 썸네일 노출수·클릭률, 48시간 조회
 - 보내는 계정: richlee@pionixlab.com (표시 이름 "파이오닉스랩")
 - 받는 사람: richlee@pionixlab.com, tpasportsagency@gmail.com, shadowcorporation@naver.com / 숨은 참조: seojiyoon@pionixlab.com, jun_sir@pionixlab.com
 - 제목: `[ 파이오닉스랩 ] AOS COMPANY 롤 유튜브 대행 월간 보고서` (사용자가 지정한 그대로)
-- 활성 선수의 보고서가 모두 완성됐을 때만 한 통으로 발송. `testSend` 는 ujin8727@naver.com 에만 같은 메일을 보냄
+- 활성 선수의 보고서가 모두 완성됐을 때만 한 통으로 발송. 같은 달은 한 번만 발송(스크립트 속성 `SENT_<YYYY-MM>`)
+- 함수: `requestApproval`(12일 13시 자동, 확인 요청 메일) / `doGet`·`approveAndSend`(확인 페이지와 발송 버튼) / `sendMonthlyReport`(확인 없이 즉시 발송) / `testApproval`·`testSend`(ujin8727@naver.com 으로만 발송되는 테스트)
+- 확인 페이지는 웹 앱(실행: richlee, 액세스: 나만)으로 배포됨: https://script.google.com/a/macros/pionixlab.com/s/AKfycbwX_-YGTKo26jI0Ezu071wMCIhi35HTUiAd-QpvYcU-VC-DzN7rkgxOfOpDhmo2MeZS/exec
+- **Mailer.gs 를 고치면** 저장 후 배포 → 배포 관리 → 연필(수정) → 버전 "새 버전" → 배포 를 해야 확인 페이지에 반영됨
