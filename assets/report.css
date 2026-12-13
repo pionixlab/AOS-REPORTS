@@ -124,3 +124,4 @@ footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;
 footer img{height:44px;width:auto}
 footer p{margin:0;color:#ffffffb3;font-size:14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+td.muted{color:var(--mute);text-align:left}

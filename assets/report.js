@@ -42,6 +42,8 @@ fetch('data.json').then(r => r.json()).then(d => {
 
   // videos
   const V = d.videos;
+  // 공개 직후라 분석 수치가 아직 없는 영상 (YouTube 분석은 1~3일 늦게 반영)
+  const pending = v => !v.views && !!m.collected && (new Date(m.collected) - new Date(v.published)) / 864e5 <= 4;
   const inPeriod = V.every(v => v.published >= m.periodStart && v.published <= m.periodEnd);
   const span = V.length ? (V[0].published === V[V.length-1].published ? md(V[0].published) : `${md(V[0].published)}~${md(V[V.length-1].published)}`) : '';
   if (!inPeriod) $('#vtitle').textContent = '이번 보고서 롱폼';
@@ -57,7 +59,7 @@ fetch('data.json').then(r => r.json()).then(d => {
       <div class="vbody">
         <time>${md(v.published)} 업로드</time>
         <h3>${esc(v.title)}</h3>
-        <dl class="stats">
+        ${pending(v) ? `<p class="note">공개 직후라 YouTube 분석 수치가 아직 반영되지 않았습니다. 보통 공개 후 1~3일 뒤부터 집계됩니다.</p>` : `<dl class="stats">
           <div><dt>조회수</dt><dd>${num(v.views)}</dd></div>
           <div><dt>첫 7일 조회수</dt><dd>${num(v.views7d)}</dd></div>
           <div><dt>시청 시간</dt><dd>${num(v.watchHours)}시간</dd></div>
@@ -65,14 +67,14 @@ fetch('data.json').then(r => r.json()).then(d => {
           <div><dt>참여율</dt><dd>${v.views ? pct((v.likes+v.comments+v.shares)/v.views*100) : '–'}</dd></div>
           <div><dt>구독 유입</dt><dd>+${full(v.subsGained)}</dd></div>
         </dl>
-        <div class="ret"><p>시청 지속 곡선 · 평균 ${dur(v.avgViewSec)} 시청</p><svg data-ret="${i}" role="img" aria-label="${i+1}편 시청 지속 곡선"></svg></div>
+        <div class="ret"><p>시청 지속 곡선 · 평균 ${dur(v.avgViewSec)} 시청</p><svg data-ret="${i}" role="img" aria-label="${i+1}편 시청 지속 곡선"></svg></div>`}
       </div>
     </article>`).join('');
   const cl = [['조회수', v => v.views, num], ['첫 7일', v => v.views7d, num], ['시청 시간', v => v.watchHours, n => num(n)+'h'], ['평균 지속률', v => v.avgViewPct, pct],
     ['좋아요', v => v.likes, num], ['댓글', v => v.comments, num], ['공유', v => v.shares, num], ['구독 유입', v => v.subsGained, n => '+'+full(n)]];
   if (V.every(v => v.ctr != null)) cl.splice(2, 0, ['썸네일 클릭률', v => v.ctr, pct]);
   $('#vtable').innerHTML = `<thead><tr><th>영상</th>${cl.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>` +
-    V.map((v,i) => `<tr><td>${i+1}편 · ${esc(v.title)}</td>${cl.map(c => { const best = Math.max(...V.map(c[1])) === c[1](v);
+    V.map((v,i) => `<tr><td>${i+1}편 · ${esc(v.title)}</td>${pending(v) ? `<td colspan="${cl.length}" class="muted">집계 중 (공개 직후)</td>` : cl.map(c => { const best = Math.max(...V.filter(x => !pending(x)).map(c[1])) === c[1](v);
       return `<td class="${best ? 'best' : ''}">${c[2](c[1](v))}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
   document.querySelectorAll('[data-ret]').forEach(svg => draws.push(() => {
     const r = V[svg.dataset.ret].retention || [], W = svg.clientWidth, H = 96, n = r.length;
