@@ -45,8 +45,8 @@ function collectMonth(year, month) {
     throw new Error(`이 계정의 채널(${ch.snippet.title}, ${ch.snippet.customUrl})이 설정(${CONFIG.handle})과 다릅니다. 맞는 계정으로 실행하거나 CONFIG 를 확인해 주세요.`);
   Logger.log(`채널 확인: ${ch.snippet.title} (${ch.snippet.customUrl || ch.id})`);
 
-  // 채널 합계: 최근 6개월 (이달 포함)
-  const monthly = q({ startDate: sixStart.first, endDate: end, dimensions: 'month', sort: 'month',
+  // 채널 합계: 최근 6개월 (이달 포함). month 차원은 시작·끝 날짜 모두 그달 1일이어야 함
+  const monthly = q({ startDate: sixStart.first, endDate: start, dimensions: 'month', sort: 'month',
     metrics: 'views,estimatedMinutesWatched,subscribersGained,subscribersLost,averageViewPercentage,likes,comments' });
   const mrow = mk => monthly.find(r => r.month === mk) || {};
   const cur = mrow(key), prev = mrow(pStart.key);
