@@ -42,7 +42,12 @@ fetch('data.json').then(r => r.json()).then(d => {
 
   // videos
   const V = d.videos;
-  $('#vsub').textContent = `${m.periodLabel}에 업로드한 롱폼 ${V.length}편입니다. 썸네일을 누르면 이 페이지에서 바로 재생됩니다. 아래 곡선은 영상 구간별로 시청자가 얼마나 남아 있는지 보여 줍니다.`;
+  const inPeriod = V.every(v => v.published >= m.periodStart && v.published <= m.periodEnd);
+  const span = V.length ? (V[0].published === V[V.length-1].published ? md(V[0].published) : `${md(V[0].published)}~${md(V[V.length-1].published)}`) : '';
+  if (!inPeriod) $('#vtitle').textContent = '이번 보고서 롱폼';
+  $('#vsub').textContent = (inPeriod ? `${m.periodLabel}에 업로드한 롱폼 ${V.length}편입니다.`
+    : `이번 보고서에 담은 롱폼 ${V.length}편입니다(${span} 공개). 영상별 수치는 공개일부터 ${m.collected ? md(m.collected) : '집계일'}까지 기준입니다.`)
+    + ' 썸네일을 누르면 이 페이지에서 바로 재생됩니다. 아래 곡선은 영상 구간별로 시청자가 얼마나 남아 있는지 보여 줍니다.';
   $('#vids').innerHTML = V.map((v,i) => `
     <article class="vid">
       <button class="player" type="button" data-id="${esc(v.id||'')}" aria-label="${esc(v.title)} 재생">
@@ -57,7 +62,7 @@ fetch('data.json').then(r => r.json()).then(d => {
           <div><dt>첫 7일 조회수</dt><dd>${num(v.views7d)}</dd></div>
           <div><dt>시청 시간</dt><dd>${num(v.watchHours)}시간</dd></div>
           <div><dt>평균 시청 지속률</dt><dd>${pct(v.avgViewPct)}</dd></div>
-          <div><dt>참여율</dt><dd>${pct((v.likes+v.comments+v.shares)/v.views*100)}</dd></div>
+          <div><dt>참여율</dt><dd>${v.views ? pct((v.likes+v.comments+v.shares)/v.views*100) : '–'}</dd></div>
           <div><dt>구독 유입</dt><dd>+${full(v.subsGained)}</dd></div>
         </dl>
         <div class="ret"><p>시청 지속 곡선 · 평균 ${dur(v.avgViewSec)} 시청</p><svg data-ret="${i}" role="img" aria-label="${i+1}편 시청 지속 곡선"></svg></div>
@@ -83,6 +88,7 @@ fetch('data.json').then(r => r.json()).then(d => {
   // trend
   $('#chead').textContent = d.channelHeadline;
   const up = new Set(V.map(v => v.published)), svg = $('#daily');
+  if (!d.daily.some(x => up.has(x.d))) $('#dnote').textContent = `${m.periodLabel} 하루하루의 채널 조회수입니다.`;
   draws.push(() => {
     const W = svg.clientWidth, H = 260, pb = 26, pt = 22, n = d.daily.length, max = Math.max(...d.daily.map(x => x.views)) * 1.1, bw = W / n;
     let s = '';

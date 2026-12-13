@@ -2,7 +2,7 @@
  * APEX of SPORTS 월간 리포트 - 유튜브 분석 데이터 자동 수집
  * 채널을 소유한 Google 계정에서 실행합니다. 채널마다 프로젝트를 하나씩 만듭니다.
  * 매월 11일: 지난달 데이터를 모아 GitHub 저장소 raw/<slug>/<YYYY-MM>.json 에 올립니다.
- * 매월 12일 저녁: 리포트 페이지가 올라왔는지 확인하고 링크를 이메일로 보냅니다.
+ * 리포트 링크 메일은 richlee@pionixlab.com 계정의 별도 스크립트(Mailer.gs)가 보냅니다.
  */
 const CONFIG = {
   slug: 'zeka',                          // 표식 채널이면 'pyosik'
@@ -10,7 +10,6 @@ const CONFIG = {
   channel: 'ZEKA', handle: '@Zeka_77', url: 'https://www.youtube.com/@Zeka_77',
   repo: 'pionixlab/AOS-REPORTS',
   site: 'https://pionixlab.github.io/AOS-REPORTS',
-  mailTo: '',                            // 링크 받을 이메일. 비워 두면 이 계정 이메일로 보냅니다.
   shortsMaxSec: 180,                     // 이 길이 이하는 쇼츠로 보고 롱폼에서 뺍니다.
   tz: 'Asia/Seoul'
 };
@@ -19,8 +18,7 @@ const CONFIG = {
 function setup() {
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('collectLastMonth').timeBased().onMonthDay(11).atHour(9).inTimezone(CONFIG.tz).create();
-  ScriptApp.newTrigger('sendReportLink').timeBased().onMonthDay(12).atHour(18).inTimezone(CONFIG.tz).create();
-  Logger.log('예약 완료: 매월 11일 09시 수집, 12일 18시 링크 메일');
+  Logger.log('예약 완료: 매월 11일 09시 지난달 데이터 수집');
 }
 
 /* ---------- 지난달 데이터 수집 (매월 11일 자동, 또는 직접 실행해 테스트) ---------- */
@@ -54,11 +52,11 @@ function collectMonth(year, month) {
   const hours = r => Math.round((r.estimatedMinutesWatched || 0) / 60);
   const net = r => (r.subscribersGained || 0) - (r.subscribersLost || 0);
 
-  // 이달 업로드 롱폼
-  const uploads = listUploads(ch.contentDetails.relatedPlaylists.uploads, start, end);
-  const details = videoDetails(uploads);
-  const longs = details.filter(v => v.durSec > CONFIG.shortsMaxSec && v.privacy === 'public')  // 비공개·일부공개는 임베드 재생이 안 되므로 제외
-    .sort((a, b) => a.published < b.published ? -1 : 1);
+  // 이달 업로드 (참고용) 과 보고서에 넣을 롱폼
+  const playlistId = ch.contentDetails.relatedPlaylists.uploads;
+  const details = videoDetails(listUploads(playlistId, start, end));
+  const longs = pickReportVideos(playlistId, key, pStart.key, start, today);
+  Logger.log('보고서 롱폼: ' + (longs.map(v => `${v.published} ${v.title}`).join(' / ') || '없음'));
   const videos = longs.map(v => {
     const t = q({ startDate: v.published, endDate: today, filters: `video==${v.id}`,
       metrics: 'views,estimatedMinutesWatched,averageViewDuration,averageViewPercentage,likes,comments,shares,subscribersGained' })[0] || {};
@@ -155,21 +153,26 @@ function collectMonth(year, month) {
   Logger.log(`완료: ${path} (공개 롱폼 ${videos.length}편 / 이달 업로드 ${details.length}편, 조회수 ${data.kpis[0].value})`);
 }
 
-/* ---------- 12일 저녁: 리포트 링크 메일 ---------- */
-function sendReportLink() {
-  const now = new Date(), y = Number(fmt(now, 'yyyy')), m = Number(fmt(now, 'M'));
-  const p = shiftMonth(y, m, -1);
-  const url = `${CONFIG.site}/${CONFIG.slug}/${p.key}/`;
-  const ok = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true }).getResponseCode() === 200;
-  const to = CONFIG.mailTo || Session.getEffectiveUser().getEmail();
-  const label = `${p.key.slice(0, 4)}년 ${Number(p.key.slice(5))}월`;
-  if (ok) {
-    MailApp.sendEmail({ to, subject: `[APEX of SPORTS] ${CONFIG.player} ${label} 유튜브 리포트`,
-      htmlBody: `<p>${CONFIG.team} ${CONFIG.player} 선수 공식 유튜브 ${label} 사후결과보고서입니다.</p><p><a href="${url}">${url}</a></p>` });
-  } else {
-    MailApp.sendEmail({ to, subject: `[확인 필요] ${CONFIG.player} ${label} 리포트가 아직 올라오지 않았습니다`,
-      htmlBody: `<p>${url} 페이지를 열 수 없습니다. 데이터 수집(11일)과 리포트 생성(12일)이 정상적으로 끝났는지 확인해 주세요.</p>` });
+/* ---------- 보고서에 넣을 롱폼 고르기 ----------
+ * 1) 스크립트 속성 VIDEOS_<YYYY-MM> 에 영상 ID(쉼표 구분)를 넣어 두면 그 영상들을 씁니다. (직접 지정)
+ * 2) 없으면: 지난달 보고서에 넣은 영상 이후(지난 보고서가 없으면 그달 1일부터) 수집일까지 공개된 롱폼을 씁니다.
+ *    업로드가 다음 달 초로 밀려도 빠지거나 두 번 들어가지 않습니다.
+ * 롱폼 = 공개 상태이고 CONFIG.shortsMaxSec 보다 긴 영상. 오래된 순으로 정렬합니다. */
+function pickReportVideos(playlistId, key, prevKey, monthStart, today) {
+  const byDate = (a, b) => a.published < b.published ? -1 : a.published > b.published ? 1 : 0;
+  const manual = PropertiesService.getScriptProperties().getProperty('VIDEOS_' + key);
+  if (manual) {
+    const ids = manual.split(/[\s,]+/).filter(Boolean);
+    Logger.log('직접 지정한 영상 사용 (VIDEOS_' + key + '): ' + ids.join(', '));
+    return videoDetails(ids).sort(byDate);
   }
+  const prev = getGithubJson(`raw/${CONFIG.slug}/${prevKey}.json`);
+  const prevVideos = (prev && prev.videos) || [];
+  const prevIds = new Set(prevVideos.map(v => v.id));
+  const from = prevVideos.length ? prevVideos.map(v => v.published).sort().pop() : monthStart;
+  return videoDetails(listUploads(playlistId, from, today))
+    .filter(v => v.durSec > CONFIG.shortsMaxSec && v.privacy === 'public' && !prevIds.has(v.id))  // 비공개·일부공개는 임베드 재생이 안 되므로 제외
+    .sort(byDate);
 }
 
 /* ---------- 도구 ---------- */
@@ -216,6 +219,13 @@ function putGithub(path, text, message) {
   if (got.getResponseCode() === 200) body.sha = JSON.parse(got.getContentText()).sha;
   const res = UrlFetchApp.fetch(api, { method: 'put', headers, contentType: 'application/json', payload: JSON.stringify(body), muteHttpExceptions: true });
   if (res.getResponseCode() >= 300) throw new Error('GitHub 업로드 실패: ' + res.getResponseCode() + ' ' + res.getContentText());
+}
+function getGithubJson(path) {
+  const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
+  const res = UrlFetchApp.fetch(`https://api.github.com/repos/${CONFIG.repo}/contents/${path}`,
+    { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.raw+json' }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) return null;
+  try { return JSON.parse(res.getContentText('UTF-8')); } catch (e) { return null; }
 }
 function fmt(d, p) { return Utilities.formatDate(d, CONFIG.tz, p); }
 function ymd(y, m, d) { return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
