@@ -176,7 +176,8 @@ function listUploads(playlistId, start, end) {
   do {
     const r = YouTube.PlaylistItems.list('contentDetails', { playlistId, maxResults: 50, pageToken: token });
     let older = false;
-    r.items.forEach(it => { const d = fmt(new Date(it.contentDetails.videoPublishedAt), 'yyyy-MM-dd');
+    r.items.forEach(it => { if (!it.contentDetails.videoPublishedAt) return;  // 예약·비공개 등 게시일 없는 항목 건너뜀
+      const d = fmt(new Date(it.contentDetails.videoPublishedAt), 'yyyy-MM-dd');
       if (d >= start && d <= end) out.push(it.contentDetails.videoId); if (d < start) older = true; });
     token = older ? null : r.nextPageToken;
   } while (token);
