@@ -8,7 +8,7 @@
   "channel": "ZEKA",
   "handle": "@Zeka_77",
   "url": "https://www.youtube.com/@Zeka_77",
-  "subsTotal": 268400,
+  "subsTotal": 12220,
   "terms": [
    "제카",
    "zeka",
@@ -30,7 +30,7 @@
   "headline": "롱폼 4편이 채널 조회수를 **전월보다 17.6%** 끌어올렸고, 3편이 이달 최고 성과를 냈습니다.",
   "takeaways": [
    "3편(신규 챔피언 리액션)이 첫 7일 조회수, 시청 지속률, 구독 유입에서 모두 1위였습니다.",
-   "조회수의 65%가 탐색·추천에서 나왔습니다. 알고리즘 노출이 안정적으로 이어지고 있습니다.",
+   "조회수 대부분이 탐색·추천에서 나왔습니다. 알고리즘 노출이 안정적으로 이어지고 있습니다.",
    "20분이 넘는 편집본은 시청 지속률이 40% 아래로 떨어져, 길이 조정이 필요합니다."
   ]
  },
@@ -38,43 +38,43 @@
   {
    "label": "채널 조회수",
    "fmt": "num",
-   "value": 287145,
-   "prev": 244073,
+   "value": 44668,
+   "prev": 37968,
    "trend": [
-    178030,
-    203873,
-    223973,
-    212487,
-    244073,
-    287145
+    27694,
+    31714,
+    34841,
+    33054,
+    37968,
+    44668
    ]
   },
   {
    "label": "시청 시간",
    "fmt": "hours",
-   "value": 34457,
-   "prev": 30667,
+   "value": 5360,
+   "prev": 4770,
    "trend": [
-    21791,
-    24954,
-    27414,
-    26008,
-    29874,
-    35146
+    3390,
+    3882,
+    4264,
+    4046,
+    4647,
+    5467
    ]
   },
   {
    "label": "구독자 순증",
    "fmt": "signed",
-   "value": 1083,
-   "prev": 1018,
+   "value": 169,
+   "prev": 159,
    "trend": [
-    671,
-    769,
-    845,
-    801,
-    921,
-    1083
+    105,
+    120,
+    132,
+    125,
+    144,
+    169
    ]
   },
   {
@@ -94,29 +94,29 @@
   {
    "label": "좋아요",
    "fmt": "num",
-   "value": 8901,
-   "prev": 8040,
+   "value": 1385,
+   "prev": 1251,
    "trend": [
-    5519,
-    6320,
-    6943,
-    6587,
-    7566,
-    8901
+    859,
+    983,
+    1080,
+    1025,
+    1177,
+    1385
    ]
   },
   {
    "label": "댓글",
    "fmt": "num",
-   "value": 1292,
-   "prev": 1177,
+   "value": 201,
+   "prev": 183,
    "trend": [
-    801,
-    917,
-    1008,
-    956,
-    1098,
-    1292
+    125,
+    143,
+    157,
+    149,
+    171,
+    201
    ]
   }
  ],
@@ -126,15 +126,16 @@
    "title": "예시 제목 · 솔로랭크 하이라이트 모음",
    "published": "2026-11-04",
    "durSec": 1122,
-   "views": 37778,
-   "views7d": 32489,
-   "watchHours": 5075,
+   "views": 5877,
+   "views7d": 5054,
+   "watchHours": 789,
    "avgViewPct": 43.1,
    "avgViewSec": 484,
-   "likes": 1284,
-   "comments": 181,
-   "shares": 151,
-   "subsGained": 159,
+   "likes": 200,
+   "comments": 28,
+   "shares": 24,
+   "subsGained": 25,
+   "ctr": 5.8,
    "retention": [
     1.0,
     0.935,
@@ -164,15 +165,16 @@
    "title": "예시 제목 · 시청자 참여 내전 편집본",
    "published": "2026-11-11",
    "durSec": 1450,
-   "views": 39819,
-   "views7d": 34244,
-   "watchHours": 6127,
+   "views": 6194,
+   "views7d": 5327,
+   "watchHours": 953,
    "avgViewPct": 38.2,
    "avgViewSec": 554,
-   "likes": 1354,
-   "comments": 191,
-   "shares": 159,
-   "subsGained": 167,
+   "likes": 211,
+   "comments": 30,
+   "shares": 25,
+   "subsGained": 26,
+   "ctr": 6.4,
    "retention": [
     1.0,
     0.936,
@@ -202,15 +204,16 @@
    "title": "예시 제목 · 신규 챔피언 첫 플레이 리액션",
    "published": "2026-11-19",
    "durSec": 927,
-   "views": 56712,
-   "views7d": 48772,
-   "watchHours": 6951,
+   "views": 8822,
+   "views7d": 7587,
+   "watchHours": 1081,
    "avgViewPct": 47.6,
    "avgViewSec": 441,
-   "likes": 1928,
-   "comments": 354,
-   "shares": 227,
-   "subsGained": 333,
+   "likes": 300,
+   "comments": 55,
+   "shares": 35,
+   "subsGained": 52,
+   "ctr": 7.9,
    "retention": [
     1.0,
     0.949,
@@ -240,15 +243,16 @@
    "title": "예시 제목 · 시즌 마무리 Q&A 방송 정리",
    "published": "2026-11-26",
    "durSec": 1265,
-   "views": 30035,
-   "views7d": 29134,
-   "watchHours": 3842,
+   "views": 4672,
+   "views7d": 4532,
+   "watchHours": 598,
    "avgViewPct": 36.4,
    "avgViewSec": 460,
-   "likes": 1021,
-   "comments": 144,
-   "shares": 120,
-   "subsGained": 126,
+   "likes": 159,
+   "comments": 22,
+   "shares": 19,
+   "subsGained": 20,
+   "ctr": 5.1,
    "retention": [
     1.0,
     0.913,
@@ -278,283 +282,283 @@
  "daily": [
   {
    "d": "2026-11-01",
-   "views": 4741
+   "views": 737
   },
   {
    "d": "2026-11-02",
-   "views": 4535
+   "views": 705
   },
   {
    "d": "2026-11-03",
-   "views": 5129
+   "views": 798
   },
   {
    "d": "2026-11-04",
-   "views": 15782
+   "views": 2455
   },
   {
    "d": "2026-11-05",
-   "views": 12468
+   "views": 1940
   },
   {
    "d": "2026-11-06",
-   "views": 9719
+   "views": 1512
   },
   {
    "d": "2026-11-07",
-   "views": 7674
+   "views": 1194
   },
   {
    "d": "2026-11-08",
-   "views": 7101
+   "views": 1105
   },
   {
    "d": "2026-11-09",
-   "views": 5813
+   "views": 904
   },
   {
    "d": "2026-11-10",
-   "views": 5802
+   "views": 903
   },
   {
    "d": "2026-11-11",
-   "views": 17653
+   "views": 2746
   },
   {
    "d": "2026-11-12",
-   "views": 13175
+   "views": 2049
   },
   {
    "d": "2026-11-13",
-   "views": 10603
+   "views": 1649
   },
   {
    "d": "2026-11-14",
-   "views": 9124
+   "views": 1419
   },
   {
    "d": "2026-11-15",
-   "views": 6999
+   "views": 1089
   },
   {
    "d": "2026-11-16",
-   "views": 6266
+   "views": 975
   },
   {
    "d": "2026-11-17",
-   "views": 6186
+   "views": 962
   },
   {
    "d": "2026-11-18",
-   "views": 6197
+   "views": 964
   },
   {
    "d": "2026-11-19",
-   "views": 22523
+   "views": 3504
   },
   {
    "d": "2026-11-20",
-   "views": 16352
+   "views": 2544
   },
   {
    "d": "2026-11-21",
-   "views": 13113
+   "views": 2040
   },
   {
    "d": "2026-11-22",
-   "views": 9420
+   "views": 1465
   },
   {
    "d": "2026-11-23",
-   "views": 8678
+   "views": 1350
   },
   {
    "d": "2026-11-24",
-   "views": 6877
+   "views": 1070
   },
   {
    "d": "2026-11-25",
-   "views": 5962
+   "views": 927
   },
   {
    "d": "2026-11-26",
-   "views": 14262
+   "views": 2219
   },
   {
    "d": "2026-11-27",
-   "views": 11161
+   "views": 1736
   },
   {
    "d": "2026-11-28",
-   "views": 9570
+   "views": 1489
   },
   {
    "d": "2026-11-29",
-   "views": 7369
+   "views": 1146
   },
   {
    "d": "2026-11-30",
-   "views": 6891
+   "views": 1072
   }
  ],
  "monthly": [
   {
    "m": "6월",
-   "views": 178030,
-   "watchHours": 21791,
-   "subsNet": 671
+   "views": 27694,
+   "watchHours": 3390,
+   "subsNet": 105
   },
   {
    "m": "7월",
-   "views": 203873,
-   "watchHours": 24954,
-   "subsNet": 769
+   "views": 31714,
+   "watchHours": 3882,
+   "subsNet": 120
   },
   {
    "m": "8월",
-   "views": 223973,
-   "watchHours": 27414,
-   "subsNet": 845
+   "views": 34841,
+   "watchHours": 4264,
+   "subsNet": 132
   },
   {
    "m": "9월",
-   "views": 212487,
-   "watchHours": 26008,
-   "subsNet": 801
+   "views": 33054,
+   "watchHours": 4046,
+   "subsNet": 125
   },
   {
    "m": "10월",
-   "views": 244073,
-   "watchHours": 29874,
-   "subsNet": 921
+   "views": 37968,
+   "watchHours": 4647,
+   "subsNet": 144
   },
   {
    "m": "11월",
-   "views": 287145,
-   "watchHours": 35146,
-   "subsNet": 1083
+   "views": 44668,
+   "watchHours": 5467,
+   "subsNet": 169
   }
  ],
  "contentType": [
   {
    "label": "롱폼",
-   "views": 166544,
-   "watchHours": 27910
+   "views": 25907,
+   "watchHours": 4342
   },
   {
    "label": "쇼츠",
-   "views": 103372,
-   "watchHours": 2412
+   "views": 16080,
+   "watchHours": 375
   },
   {
    "label": "라이브·기타",
-   "views": 17229,
-   "watchHours": 4135
+   "views": 2680,
+   "watchHours": 643
   }
  ],
  "topVideos": [
   {
    "title": "예시 제목 · 신규 챔피언 첫 플레이 리액션",
-   "views": 56712,
+   "views": 8822,
    "isNew": true
   },
   {
    "title": "예시 제목 · 시청자 참여 내전 편집본",
-   "views": 39819,
+   "views": 6194,
    "isNew": true
   },
   {
    "title": "예시 제목 · 솔로랭크 하이라이트 모음",
-   "views": 37778,
+   "views": 5877,
    "isNew": true
   },
   {
    "title": "예시 제목 · 지난 시즌 명장면 모음 (8월 업로드)",
-   "views": 27900,
+   "views": 4340,
    "isNew": false
   },
   {
    "title": "예시 제목 · 시즌 마무리 Q&A 방송 정리",
-   "views": 30035,
+   "views": 4672,
    "isNew": true
   },
   {
    "title": "예시 제목 · 챔피언 공략 쇼츠",
-   "views": 19800,
+   "views": 3080,
    "isNew": false
   },
   {
    "title": "예시 제목 · 팬미팅 비하인드 (9월 업로드)",
-   "views": 14400,
+   "views": 2240,
    "isNew": false
   }
  ],
  "traffic": [
   {
    "label": "탐색 기능",
-   "v": 38.2
-  },
-  {
-   "label": "추천 동영상",
-   "v": 27.5
-  },
-  {
-   "label": "채널 페이지",
-   "v": 12.4
+   "v": 83.0
   },
   {
    "label": "YouTube 검색",
-   "v": 10.9
+   "v": 5.0
+  },
+  {
+   "label": "채널 페이지",
+   "v": 4.0
+  },
+  {
+   "label": "추천 동영상",
+   "v": 3.6
   },
   {
    "label": "쇼츠 피드",
-   "v": 6.3
+   "v": 2.6
   },
   {
    "label": "외부",
-   "v": 4.7
+   "v": 1.8
   }
  ],
  "searchTerms": [
   {
    "label": "제카",
-   "v": 990
+   "v": 154
   },
   {
    "label": "zeka",
-   "v": 614
+   "v": 95
   },
   {
    "label": "제카 아칼리",
-   "v": 475
+   "v": 74
   },
   {
    "label": "한화생명 제카",
-   "v": 406
+   "v": 63
   },
   {
    "label": "제카 하이라이트",
-   "v": 327
+   "v": 51
   },
   {
    "label": "제카 솔랭",
-   "v": 267
+   "v": 42
   },
   {
    "label": "제카 아지르",
-   "v": 218
+   "v": 34
   },
   {
    "label": "zeka 매드무비",
-   "v": 178
+   "v": 28
   },
   {
    "label": "제카 인터뷰",
-   "v": 148
+   "v": 23
   },
   {
    "label": "제카 방송",
-   "v": 119
+   "v": 18
   }
  ],
  "age": [
@@ -625,27 +629,27 @@
  ],
  "subsHeadline": "신규 시청자가 구독으로 이어지고 있습니다",
  "subs": {
-  "gained": 1407,
-  "lost": 324,
-  "total": 268400,
+  "gained": 219,
+  "lost": 50,
+  "total": 12220,
   "subscribedViewPct": 34.5
  },
  "subsByVideo": [
   {
    "label": "3편 · 예시 제목 · 신규 챔피언 첫 플레이 리액션",
-   "v": 333
+   "v": 52
   },
   {
    "label": "2편 · 예시 제목 · 시청자 참여 내전 편집본",
-   "v": 167
+   "v": 26
   },
   {
    "label": "1편 · 예시 제목 · 솔로랭크 하이라이트 모음",
-   "v": 159
+   "v": 25
   },
   {
    "label": "4편 · 예시 제목 · 시즌 마무리 Q&A 방송 정리",
-   "v": 126
+   "v": 20
   }
  ],
  "insights": {

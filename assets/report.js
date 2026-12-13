@@ -65,7 +65,7 @@ fetch('data.json').then(r => r.json()).then(d => {
     </article>`).join('');
   const cl = [['조회수', v => v.views, num], ['첫 7일', v => v.views7d, num], ['시청 시간', v => v.watchHours, n => num(n)+'h'], ['평균 지속률', v => v.avgViewPct, pct],
     ['좋아요', v => v.likes, num], ['댓글', v => v.comments, num], ['공유', v => v.shares, num], ['구독 유입', v => v.subsGained, n => '+'+full(n)]];
-  if (V.every(v => v.ctr != null)) cl.splice(2, 0, ['노출 클릭률', v => v.ctr, pct]);
+  if (V.every(v => v.ctr != null)) cl.splice(2, 0, ['썸네일 클릭률', v => v.ctr, pct]);
   $('#vtable').innerHTML = `<thead><tr><th>영상</th>${cl.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>` +
     V.map((v,i) => `<tr><td>${i+1}편 · ${esc(v.title)}</td>${cl.map(c => { const best = Math.max(...V.map(c[1])) === c[1](v);
       return `<td class="${best ? 'best' : ''}">${c[2](c[1](v))}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
