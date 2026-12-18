@@ -55,7 +55,7 @@ function collectMonth(year, month) {
   // 이달 업로드 (참고용) 과 보고서에 넣을 롱폼
   const playlistId = ch.contentDetails.relatedPlaylists.uploads;
   const details = videoDetails(listUploads(playlistId, start, end));
-  const longs = pickReportVideos(playlistId, key, pStart.key, start, today);
+  const longs = pickReportVideos(playlistId, key, pStart.key, start, end, today);
   Logger.log('보고서 롱폼: ' + (longs.map(v => `${v.published} ${v.title}`).join(' / ') || '없음'));
   const videos = longs.map(v => {
     const t = q({ startDate: v.published, endDate: today, filters: `video==${v.id}`,
@@ -155,10 +155,11 @@ function collectMonth(year, month) {
 
 /* ---------- 보고서에 넣을 롱폼 고르기 ----------
  * 1) 스크립트 속성 VIDEOS_<YYYY-MM> 에 영상 ID(쉼표 구분)를 넣어 두면 그 영상들을 씁니다. (직접 지정)
- * 2) 없으면: 지난달 보고서에 넣은 영상 이후(지난 보고서가 없으면 그달 1일부터) 수집일까지 공개된 롱폼을 씁니다.
+ * 2) 없으면: 지난달 raw 에 넣은 영상 이후(영상이 없었으면 그달 1일부터) 수집일까지 공개된 롱폼을 씁니다.
  *    업로드가 다음 달 초로 밀려도 빠지거나 두 번 들어가지 않습니다.
+ * 3) 지난달 raw 자체가 없으면(그 채널의 첫 수집) 그달 1일~말일에 공개된 롱폼만 씁니다.
  * 롱폼 = 공개 상태이고 CONFIG.shortsMaxSec 보다 긴 영상. 오래된 순으로 정렬합니다. */
-function pickReportVideos(playlistId, key, prevKey, monthStart, today) {
+function pickReportVideos(playlistId, key, prevKey, monthStart, monthEnd, today) {
   const byDate = (a, b) => a.published < b.published ? -1 : a.published > b.published ? 1 : 0;
   const manual = PropertiesService.getScriptProperties().getProperty('VIDEOS_' + key);
   if (manual) {
@@ -170,7 +171,9 @@ function pickReportVideos(playlistId, key, prevKey, monthStart, today) {
   const prevVideos = (prev && prev.videos) || [];
   const prevIds = new Set(prevVideos.map(v => v.id));
   const from = prevVideos.length ? prevVideos.map(v => v.published).sort().pop() : monthStart;
-  return videoDetails(listUploads(playlistId, from, today))
+  const to = prev ? today : monthEnd;
+  Logger.log(`롱폼 찾는 기간: ${from} ~ ${to}` + (prev ? '' : ' (첫 수집이라 해당 월만)'));
+  return videoDetails(listUploads(playlistId, from, to))
     .filter(v => v.durSec > CONFIG.shortsMaxSec && v.privacy === 'public' && !prevIds.has(v.id))  // 비공개·일부공개는 임베드 재생이 안 되므로 제외
     .sort(byDate);
 }
