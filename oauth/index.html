@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>승인 처리 중</title>
+</head>
+<body style="font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:16px;padding:24px;line-height:1.7">
+<p id="m">Apps Script 로 돌아가는 중입니다…</p>
+<script>
+/* 유튜브 브랜드 계정 승인 후 Google 이 이 페이지로 돌려보냅니다.
+   state = "<Apps Script 프로젝트 ID>~<상태 토큰>" 을 나눠, 해당 프로젝트의 승인 처리 주소로 그대로 넘깁니다. */
+(function () {
+  var p = new URLSearchParams(location.search), st = p.get('state') || '', i = st.indexOf('~');
+  var id = i > 0 ? st.slice(0, i) : '', token = i > 0 ? st.slice(i + 1) : '';
+  if (!/^[A-Za-z0-9_-]{20,100}$/.test(id) || !token) {
+    document.getElementById('m').textContent = '잘못된 접근입니다. Apps Script 에서 authorizeBrand 를 다시 실행해 주세요.';
+    return;
+  }
+  var q = new URLSearchParams();
+  q.set('state', token);
+  ['code', 'error', 'scope'].forEach(function (k) { if (p.get(k)) q.set(k, p.get(k)); });
+  location.replace('https://script.google.com/macros/d/' + id + '/usercallback?' + q.toString());
+})();
+</script>
+</body>
+</html>

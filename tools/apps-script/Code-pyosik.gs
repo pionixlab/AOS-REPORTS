@@ -4,6 +4,7 @@
  * 이 파일은 Code.gs 의 표식용 사본입니다 (CONFIG 만 다름). Code.gs 를 고치면 이 파일도 같이 고칩니다.
  * 매월 11일: 지난달 데이터를 모아 GitHub 저장소 raw/<slug>/<YYYY-MM>.json 에 올립니다.
  * 리포트 링크 메일은 richlee@pionixlab.com 계정의 별도 스크립트(Mailer.gs)가 보냅니다.
+ * 채널이 브랜드 계정에 있으면(예: 표식 다표너TV) 아래 "브랜드 계정 채널용 승인"을 함께 씁니다.
  */
 const CONFIG = {
   slug: 'pyosik',
@@ -37,7 +38,7 @@ function collectMonth(year, month) {
   const label = `${year}년 ${month}월`, key = `${year}-${String(month).padStart(2, '0')}`;
 
   // 실행 계정의 채널이 CONFIG 와 같은지 먼저 확인 (다른 채널 데이터가 올라가는 것을 막음)
-  const ch = (YouTube.Channels.list('snippet,contentDetails,statistics', { mine: true }).items || [])[0];
+  const ch = (ytList('channels', 'snippet,contentDetails,statistics', { mine: true }).items || [])[0];
   if (!ch) throw new Error('이 Google 계정에 연결된 유튜브 채널이 없습니다. 채널을 소유한 계정으로 실행해 주세요.');
   const myHandle = (ch.snippet.customUrl || '').toLowerCase();
   if (myHandle && myHandle !== CONFIG.handle.toLowerCase())
@@ -179,20 +180,85 @@ function pickReportVideos(playlistId, key, prevKey, monthStart, monthEnd, today)
     .sort(byDate);
 }
 
+/* ---------- 브랜드 계정 채널용 승인 ----------
+ * Apps Script 기본 YouTube 서비스는 브랜드 계정으로 실행할 수 없어서, 브랜드 계정 명의의 승인을 따로 받아 저장합니다.
+ * 스크립트 속성 OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET 이 있으면 이 방식으로 동작하고, 없으면 기본 서비스를 씁니다.
+ * 1) authorizeBrand 실행 → 실행 로그의 주소를 같은 브라우저에서 열기 → Google 계정 → 브랜드 계정(채널) 선택 → 허용
+ * 2) "승인 완료" 화면이 나오면 끝. 이후 매달 자동 수집도 이 승인으로 동작합니다. */
+const OAUTH_REDIRECT = CONFIG.site + '/oauth/';
+const YT_SCOPES = 'https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly';
+
+function brandMode() { return !!PropertiesService.getScriptProperties().getProperty('OAUTH_CLIENT_ID'); }
+
+function authorizeBrand() {
+  const p = PropertiesService.getScriptProperties();
+  const id = (p.getProperty('OAUTH_CLIENT_ID') || '').trim();
+  if (!id || !p.getProperty('OAUTH_CLIENT_SECRET')) throw new Error('스크립트 속성에 OAUTH_CLIENT_ID 와 OAUTH_CLIENT_SECRET 을 먼저 넣어 주세요.');
+  const state = ScriptApp.getScriptId() + '~' + ScriptApp.newStateToken().withMethod('authCallback').withTimeout(3600).createToken();
+  const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + qs({ client_id: id, redirect_uri: OAUTH_REDIRECT, response_type: 'code',
+    scope: YT_SCOPES, access_type: 'offline', prompt: 'consent select_account', state });
+  Logger.log('아래 주소를 이 브라우저의 새 탭에서 열고, 채널(브랜드 계정)을 선택해 허용해 주세요. 1시간 동안 쓸 수 있습니다.');
+  Logger.log(url);
+}
+
+function authCallback(request) {
+  const prm = (request && request.parameter) || {};
+  const out = msg => HtmlService.createHtmlOutput(`<div style="font-family:sans-serif;font-size:16px;padding:24px;line-height:1.7">${msg}</div>`).setTitle('브랜드 계정 승인');
+  if (prm.error || !prm.code) return out('승인이 취소되었거나 실패했습니다 (' + (prm.error || '코드 없음') + ').<br>Apps Script 에서 authorizeBrand 를 다시 실행해 주세요.');
+  const p = PropertiesService.getScriptProperties();
+  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', { method: 'post', muteHttpExceptions: true, payload: {
+    code: prm.code, client_id: (p.getProperty('OAUTH_CLIENT_ID') || '').trim(), client_secret: (p.getProperty('OAUTH_CLIENT_SECRET') || '').trim(),
+    redirect_uri: OAUTH_REDIRECT, grant_type: 'authorization_code' } });
+  const tok = JSON.parse(res.getContentText());
+  if (!tok.refresh_token) return out('승인 정보를 받지 못했습니다 (' + (tok.error_description || tok.error || res.getResponseCode()) + ').<br>authorizeBrand 를 다시 실행해 주세요.');
+  p.setProperty('OAUTH_REFRESH_TOKEN', tok.refresh_token);
+  CacheService.getScriptCache().put('yt_access', tok.access_token, 3000);
+  const ch = (ytList('channels', 'snippet', { mine: true }).items || [])[0];
+  const name = ch ? `${ch.snippet.title} (${ch.snippet.customUrl || ch.id})` : '채널 없음';
+  const ok = ch && (ch.snippet.customUrl || '').toLowerCase() === CONFIG.handle.toLowerCase();
+  Logger.log('브랜드 계정 승인: ' + name);
+  return out(ok ? `<b>승인 완료: ${name}</b><br>이 창을 닫고 Apps Script 로 돌아가 collectLastMonth 를 실행해 주세요.`
+    : `승인은 되었지만 채널이 다릅니다: <b>${name}</b> (설정: ${CONFIG.handle})<br>authorizeBrand 를 다시 실행해 ${CONFIG.channel} 채널을 선택해 주세요.`);
+}
+
+function brandAccessToken() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('yt_access');
+  if (hit) return hit;
+  const p = PropertiesService.getScriptProperties(), refresh = p.getProperty('OAUTH_REFRESH_TOKEN');
+  if (!refresh) throw new Error('브랜드 계정 승인이 아직 없습니다. authorizeBrand 를 실행해 승인해 주세요.');
+  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', { method: 'post', muteHttpExceptions: true, payload: {
+    client_id: (p.getProperty('OAUTH_CLIENT_ID') || '').trim(), client_secret: (p.getProperty('OAUTH_CLIENT_SECRET') || '').trim(),
+    refresh_token: refresh, grant_type: 'refresh_token' } });
+  const tok = JSON.parse(res.getContentText());
+  if (!tok.access_token) throw new Error('브랜드 계정 승인이 만료되었거나 취소되었습니다. authorizeBrand 를 다시 실행해 주세요. (' + (tok.error_description || tok.error) + ')');
+  cache.put('yt_access', tok.access_token, Math.max(60, Math.min(3000, (tok.expires_in || 3600) - 300)));
+  return tok.access_token;
+}
+function brandGet(url) {
+  const res = UrlFetchApp.fetch(url, { headers: { Authorization: 'Bearer ' + brandAccessToken() }, muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('YouTube API 오류 ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 300));
+  return JSON.parse(res.getContentText());
+}
+function ytList(resource, part, params) {
+  if (!brandMode()) return { channels: YouTube.Channels, playlistItems: YouTube.PlaylistItems, videos: YouTube.Videos }[resource].list(part, params);
+  return brandGet(`https://www.googleapis.com/youtube/v3/${resource}?` + qs(Object.assign({ part }, params)));
+}
+function qs(o) { return Object.keys(o).filter(k => o[k] !== undefined && o[k] !== null).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(o[k])).join('&'); }
+
 /* ---------- 도구 ---------- */
 function q(opt) {
   const params = Object.assign({}, opt); delete params.startDate; delete params.endDate; delete params.metrics;
   params.ids = 'channel==MINE'; params.startDate = opt.startDate; params.endDate = opt.endDate; params.metrics = opt.metrics;
-  const res = YouTubeAnalytics.Reports.query(params);
+  const res = brandMode() ? brandGet('https://youtubeanalytics.googleapis.com/v2/reports?' + qs(params)) : YouTubeAnalytics.Reports.query(params);
   const h = (res.columnHeaders || []).map(c => c.name);
   return (res.rows || []).map(row => Object.fromEntries(row.map((v, i) => [h[i], v])));
 }
 function listUploads(playlistId, start, end) {
   const out = []; let token;
   do {
-    const r = YouTube.PlaylistItems.list('contentDetails', { playlistId, maxResults: 50, pageToken: token });
+    const r = ytList('playlistItems', 'contentDetails', { playlistId, maxResults: 50, pageToken: token });
     let older = false;
-    r.items.forEach(it => { if (!it.contentDetails.videoPublishedAt) return;  // 예약·비공개 등 게시일 없는 항목 건너뜀
+    (r.items || []).forEach(it => { if (!it.contentDetails.videoPublishedAt) return;  // 예약·비공개 등 게시일 없는 항목 건너뜀
       const d = fmt(new Date(it.contentDetails.videoPublishedAt), 'yyyy-MM-dd');
       if (d >= start && d <= end) out.push(it.contentDetails.videoId); if (d < start) older = true; });
     token = older ? null : r.nextPageToken;
@@ -202,7 +268,7 @@ function listUploads(playlistId, start, end) {
 function videoDetails(ids) {
   const out = [];
   for (let i = 0; i < ids.length; i += 50) {
-    YouTube.Videos.list('snippet,contentDetails,status', { id: ids.slice(i, i + 50).join(',') }).items.forEach(v => out.push({
+    (ytList('videos', 'snippet,contentDetails,status', { id: ids.slice(i, i + 50).join(',') }).items || []).forEach(v => out.push({
       id: v.id, title: v.snippet.title, published: fmt(new Date(v.snippet.publishedAt), 'yyyy-MM-dd'), durSec: isoSec(v.contentDetails.duration),
       privacy: v.status.privacyStatus }));
   }
@@ -210,7 +276,7 @@ function videoDetails(ids) {
 }
 function titleMap(ids) {
   const m = {}, u = [...new Set(ids)];
-  for (let i = 0; i < u.length; i += 50) YouTube.Videos.list('snippet', { id: u.slice(i, i + 50).join(',') }).items.forEach(v => m[v.id] = v.snippet.title);
+  for (let i = 0; i < u.length; i += 50) (ytList('videos', 'snippet', { id: u.slice(i, i + 50).join(',') }).items || []).forEach(v => m[v.id] = v.snippet.title);
   return m;
 }
 function putGithub(path, text, message) {
