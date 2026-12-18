@@ -21,7 +21,9 @@
   var q = new URLSearchParams();
   q.set('state', token);
   ['code', 'error', 'scope'].forEach(function (k) { if (p.get(k)) q.set(k, p.get(k)); });
-  location.replace('https://script.google.com/macros/d/' + id + '/usercallback?' + q.toString());
+  /* 브라우저에 Google 계정이 여러 개면, 승인한 계정 번호(authuser)로 돌아가야 같은 계정으로 처리됩니다. */
+  var au = p.get('authuser'), base = 'https://script.google.com/macros/' + (/^\d{1,2}$/.test(au || '') ? 'u/' + au + '/' : '');
+  location.replace(base + 'd/' + id + '/usercallback?' + q.toString());
 })();
 </script>
 </body>
