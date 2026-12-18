@@ -12,7 +12,7 @@ const MAIL = {
     { slug: 'zeka', team: '한화생명e스포츠', name: '제카(ZEKA)', channel: '제카77', active: true },
     { slug: 'pyosik', team: '농심레드포스', name: '표식(PYOSIK)', channel: '다표너TV', active: false }
   ],
-  to: ['richlee@pionixlab.com', 'tpasportsagency@gmail.com', 'shadowcorporation@naver.com'],
+  to: ['richlee@pionixlab.com', 'tpasportsagency@gmail.com', 'shadowcorporation@naver.com', 'shadowcorp@naver.com'],
   bcc: ['seojiyoon@pionixlab.com', 'jun_sir@pionixlab.com'],
   alertTo: 'richlee@pionixlab.com',      // 발송 확인 요청·확인 필요 메일을 받는 담당자
   testTo: 'ujin8727@naver.com',          // 테스트 발송은 이 주소에만 갑니다.

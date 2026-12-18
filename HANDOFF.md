@@ -113,7 +113,7 @@ API로 가져올 수 없는 것: 썸네일 노출수·클릭률, 48시간 조회
 ## 9. 메일 발송 설정 (Mailer.gs)
 
 - 보내는 계정: richlee@pionixlab.com (표시 이름 "파이오닉스랩")
-- 받는 사람: richlee@pionixlab.com, tpasportsagency@gmail.com, shadowcorporation@naver.com / 숨은 참조: seojiyoon@pionixlab.com, jun_sir@pionixlab.com
+- 받는 사람: richlee@pionixlab.com, tpasportsagency@gmail.com, shadowcorporation@naver.com, shadowcorp@naver.com(2026-12-18 추가) / 숨은 참조: seojiyoon@pionixlab.com, jun_sir@pionixlab.com
 - 제목: `[ 파이오닉스랩 ] AOS COMPANY 롤 유튜브 대행 월간 보고서` (사용자가 지정한 그대로)
 - 활성 선수의 보고서가 모두 완성됐을 때만 한 통으로 발송. 같은 달은 한 번만 발송(스크립트 속성 `SENT_<YYYY-MM>`)
 - 함수: `requestApproval`(12일 13시 자동, 확인 요청 메일) / `doGet`·`approveAndSend`(확인 페이지와 발송 버튼) / `sendMonthlyReport`(확인 없이 즉시 발송) / `testApproval`·`testSend`(ujin8727@naver.com 으로만 발송되는 테스트)
