@@ -20,8 +20,16 @@ const CONFIG = {
 /* ---------- 처음 한 번 실행 (브랜드 계정 채널): 예약 + 승인 주소 안내. 승인을 마치면 첫 수집까지 자동 ---------- */
 function start() {
   setup();
-  if (brandMode() && !PropertiesService.getScriptProperties().getProperty('OAUTH_REFRESH_TOKEN')) authorizeBrand();
-  else collectLastMonth();
+  const p = PropertiesService.getScriptProperties();
+  if (brandMode() && !p.getProperty('OAUTH_REFRESH_TOKEN')) {
+    const code = (p.getProperty('OAUTH_CODE') || '').trim();
+    if (!code) { authorizeBrand(); return; }
+    p.deleteProperty('OAUTH_CODE');                       // 승인 코드는 한 번만 쓰이므로 바로 지움
+    const r = exchangeBrandCode(code);
+    if (!r.ok) throw new Error(r.message);
+    Logger.log('승인 완료: ' + r.name);
+  }
+  collectLastMonth();
 }
 
 /* ---------- 처음 한 번 실행: 매월 자동 실행 예약 ---------- */
@@ -206,27 +214,37 @@ function authorizeBrand() {
   const state = ScriptApp.getScriptId() + '~' + ScriptApp.newStateToken().withMethod('authCallback').withTimeout(3600).createToken();
   const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + qs({ client_id: id, redirect_uri: OAUTH_REDIRECT, response_type: 'code',
     scope: YT_SCOPES, access_type: 'offline', prompt: 'consent select_account', state });
-  Logger.log('아래 주소를 이 브라우저의 새 탭에서 열고, 채널(브랜드 계정)을 선택해 허용해 주세요. 1시간 동안 쓸 수 있습니다.');
+  Logger.log('아래 주소를 새 탭에서 열고 채널(브랜드 계정)을 선택해 허용하세요. 마지막 화면의 승인 코드를 복사해 스크립트 속성 OAUTH_CODE 에 넣고 start 를 다시 실행하면 끝납니다.');
   Logger.log(url);
+}
+
+/* 승인 코드를 장기 승인(refresh token)으로 바꿔 저장하고, 채널이 맞는지 확인합니다. */
+function exchangeBrandCode(code) {
+  const p = PropertiesService.getScriptProperties();
+  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', { method: 'post', muteHttpExceptions: true, payload: {
+    code, client_id: oauthClientId(), client_secret: (p.getProperty('OAUTH_CLIENT_SECRET') || '').trim(),
+    redirect_uri: OAUTH_REDIRECT, grant_type: 'authorization_code' } });
+  const tok = JSON.parse(res.getContentText());
+  if (!tok.refresh_token) return { ok: false, message: '승인 코드가 만료되었거나 잘못되었습니다 (' + (tok.error_description || tok.error || res.getResponseCode()) + '). start 를 다시 실행해 새 주소로 승인해 주세요.' };
+  p.setProperty('OAUTH_REFRESH_TOKEN', tok.refresh_token);
+  CacheService.getScriptCache().put('yt_access', tok.access_token, 3000);
+  const ch = (ytList('channels', 'snippet', { mine: true }).items || [])[0];
+  const name = ch ? `${ch.snippet.title} (${ch.snippet.customUrl || ch.id})` : '채널 없음';
+  if (!ch || (ch.snippet.customUrl || '').toLowerCase() !== CONFIG.handle.toLowerCase()) {
+    p.deleteProperty('OAUTH_REFRESH_TOKEN'); CacheService.getScriptCache().remove('yt_access');
+    return { ok: false, name, message: `승인한 채널이 다릅니다: ${name} (설정: ${CONFIG.handle}). start 를 다시 실행해 ${CONFIG.channel} 채널을 선택해 주세요.` };
+  }
+  return { ok: true, name };
 }
 
 function authCallback(request) {
   const prm = (request && request.parameter) || {};
   const out = msg => HtmlService.createHtmlOutput(`<div style="font-family:sans-serif;font-size:16px;padding:24px;line-height:1.7">${msg}</div>`).setTitle('브랜드 계정 승인');
-  if (prm.error || !prm.code) return out('승인이 취소되었거나 실패했습니다 (' + (prm.error || '코드 없음') + ').<br>Apps Script 에서 authorizeBrand 를 다시 실행해 주세요.');
-  const p = PropertiesService.getScriptProperties();
-  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', { method: 'post', muteHttpExceptions: true, payload: {
-    code: prm.code, client_id: oauthClientId(), client_secret: (p.getProperty('OAUTH_CLIENT_SECRET') || '').trim(),
-    redirect_uri: OAUTH_REDIRECT, grant_type: 'authorization_code' } });
-  const tok = JSON.parse(res.getContentText());
-  if (!tok.refresh_token) return out('승인 정보를 받지 못했습니다 (' + (tok.error_description || tok.error || res.getResponseCode()) + ').<br>authorizeBrand 를 다시 실행해 주세요.');
-  p.setProperty('OAUTH_REFRESH_TOKEN', tok.refresh_token);
-  CacheService.getScriptCache().put('yt_access', tok.access_token, 3000);
-  const ch = (ytList('channels', 'snippet', { mine: true }).items || [])[0];
-  const name = ch ? `${ch.snippet.title} (${ch.snippet.customUrl || ch.id})` : '채널 없음';
-  const ok = ch && (ch.snippet.customUrl || '').toLowerCase() === CONFIG.handle.toLowerCase();
+  if (prm.error || !prm.code) return out('승인이 취소되었거나 실패했습니다 (' + (prm.error || '코드 없음') + ').<br>Apps Script 에서 start 를 다시 실행해 주세요.');
+  const r = exchangeBrandCode(prm.code);
+  if (!r.ok) return out(r.message);
+  const name = r.name;
   Logger.log('브랜드 계정 승인: ' + name);
-  if (!ok) return out(`승인은 되었지만 채널이 다릅니다: <b>${name}</b> (설정: ${CONFIG.handle})<br>authorizeBrand 를 다시 실행해 ${CONFIG.channel} 채널을 선택해 주세요.`);
   let result;
   try { collectLastMonth(); result = '지난달 데이터 첫 수집까지 끝났습니다. 매월 11일 09시에 자동으로 수집됩니다.'; }
   catch (e) { result = '첫 수집 중 오류가 났습니다: ' + e.message + '<br>Apps Script 에서 collectLastMonth 를 실행해 다시 확인해 주세요.'; }
