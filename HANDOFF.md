@@ -1,6 +1,6 @@
 # 인수인계: APEX of SPORTS 선수 유튜브 월간 리포트 자동화
 
-이 문서는 다른 AI 또는 새 작업 세션이 이 프로젝트를 이어받기 위한 정리입니다. (작성 2026-12-13, 갱신 2026-12-14)
+이 문서는 다른 AI 또는 새 작업 세션이 이 프로젝트를 이어받기 위한 정리입니다. (작성 2026-12-13, 갱신 2026-12-20)
 
 ## 1. 목표
 
@@ -11,7 +11,10 @@
 - **매월 12일**에 자동으로 지난달 리포트를 만들고 **이메일로 링크**를 보내는 것이 최종 목표 (발송 설정은 아래 9번)
 - 사용자는 비개발자. 모든 안내와 답변은 **한국어로만** 해야 함
 
-## 2. 대상 채널 (두 채널 모두 사용자가 소유자, 채널 선택 화면 없이 계정에 직접 연결됨)
+## 2. 대상 채널
+
+- 제카: 채널이 Google 계정(김건우 gunwoo8952@gmail.com)에 직접 연결됨 → Apps Script 기본 서비스로 수집
+- 표식: 채널 **다표너TV 는 브랜드 계정**(관리 계정: 창현홍 zhstpsxm22@naver.com) → Apps Script 기본 서비스가 Forbidden 이라 별도 OAuth 로 수집 (아래 10번)
 
 | slug | 선수 | 소속 | 채널 | 주소 | 총 구독자(12월 기준) |
 |---|---|---|---|---|---|
@@ -39,9 +42,12 @@ assets/report.js           data.json 을 읽어 화면을 그림
 assets/brand/              APEX of SPORTS 로고·키비주얼 (logo-h-white.webp, kv-gradient.webp 등)
 assets/players/<slug>/     profile.webp(정사각), bg.webp(16:9 배경)
 sample/<slug>/             시안 (index.html + data.json)
-raw/<slug>/<YYYY-MM>.json  Apps Script 가 매달 올리는 원본 분석 데이터 (아직 없음)
+raw/<slug>/<YYYY-MM>.json  Apps Script 가 매달 올리는 원본 분석 데이터
 <slug>/<YYYY-MM>/          실제 월별 리포트 (index.html + data.json) ← 매달 만들어야 함
-tools/apps-script/Code.gs  분석 데이터 자동 수집 스크립트 (채널 소유 계정마다 하나)
+tools/apps-script/Code.gs  분석 데이터 자동 수집 스크립트 (제카용, 채널 소유 계정마다 하나)
+tools/apps-script/Code-pyosik.gs  표식용 사본 (CONFIG 만 다름, 브랜드 계정 OAuth 클라이언트 ID 포함). Code.gs 고치면 같이 고칠 것
+oauth/                     브랜드 계정 승인 후 돌아오는 페이지 (승인 코드를 보여 주고 복사 버튼 제공)
+privacy/                   OAuth 앱용 개인정보처리방침 페이지
 tools/apps-script/Mailer.gs  링크 메일 발송 스크립트 (richlee@pionixlab.com 계정)
 tools/apps-script/설정방법.md  사용자용 설정 안내
 tools/make_sample.py       시안 예시 데이터 생성기
@@ -70,20 +76,18 @@ API로 가져올 수 없는 것: 썸네일 노출수·클릭률, 48시간 조회
 - [x] **제카 Apps Script** (김건우 gunwoo8952@gmail.com 계정, 프로젝트 "AOS 리포트 - 제카"): 수집 성공, 매월 11일 09시 수집 예약
 - [x] **메일 Apps Script** (richlee@pionixlab.com 계정, 프로젝트 "AOS 리포트 - 메일 발송", 웹 앱 배포됨): 매월 12일 13시 발송 확인 요청 → 사용자가 확인 페이지 버튼을 눌러야 고객 발송 (사용자 요청, 2026-12-14)
 - [x] **제카 2026년 11월 리포트** `zeka/2026-11/` (롱폼 4편은 사용자 지정: 12/1~12/13 공개분). 사용자 컨펌 후 2026-12-14 03:04 고객 메일 발송 완료 (Mailer `sendMonthlyReport` 수동 실행)
-- [ ] **표식**: 표식 채널 계정 로그인이 안 되어 보류. 준비되면 6번 4단계 진행 후 Mailer.gs 의 pyosik `active: true`
+- [x] **표식 Apps Script** (창현홍 계정, 사용자 컴퓨터의 **Microsoft Edge 에서만 로그인 가능**, Edge `/u/1/`): 브랜드 계정 OAuth 승인 완료(2026-12-20), 수집 성공 `raw/pyosik/2026-11.json`, 매월 11일 09시 수집 예약. GitHub 토큰 `aos-reports-pyosik-2026` (AOS-REPORTS만, Contents 읽기·쓰기, 2027-12-18 만료)
+- [x] **표식 2026년 11월 리포트** `pyosik/2026-11/` (롱폼 3편: 11/3·11/7·11/14). 11월 메일은 12-14 에 제카만 발송됨 → 표식 11월분은 아직 고객에게 안 보냄 (`SENT_2026-11` 이 있어 확인 페이지로는 다시 못 보냄)
+- [x] Mailer.gs 의 pyosik `active: true` (2026-12-20, 웹 앱 버전 3 배포). 2027년 1월부터 두 선수 보고서를 한 통으로 발송
 
 ## 6. 남은 일
 
-1. **표식 Apps Script 설정** (표식 채널 소유 Google 계정): `설정방법.md` 그대로, Code.gs 맨 위 CONFIG 만 변경
-   ```javascript
-   slug: 'pyosik',
-   player: '표식', playerEn: 'PYOSIK', team: '농심레드포스',
-   channel: '다표너TV', handle: '@pyosik-e8j', url: 'https://www.youtube.com/@pyosik-e8j',
-   ```
-   끝나면 richlee 계정 "AOS 리포트 - 메일 발송" 프로젝트에서 pyosik 의 `active` 를 `true` 로 바꾸고 저장
-2. **제카 11월 리포트 수치 보강**: 12/11·12/13 영상은 분석 반영 전이라 "집계 중". 며칠 뒤 제카 프로젝트에서 `collectLastMonth` 를 다시 실행하고 리포트 data.json 의 수치·문구를 갱신. 다시 수집할 때 새 영상이 끼지 않도록 제카 프로젝트 스크립트 속성 `VIDEOS_2026-11` 에 4편 ID(`_eWcFu7XMeg,vhz-po6hW7g,ZvxQzuEebnc,RnKS8rEmrDg`)를 넣어 둘 것
-3. **사용자 결정 남은 것**: 저장소 공개 범위(Public 유지 여부)
-4. 첫 자동 주기: 2027-01-11 수집 → 01-12 10:23 Claude 예약 작업(리포트 생성) → 01-12 13시 richlee 에게 발송 확인 요청 → 사용자가 확인 후 버튼으로 발송
+1. **제카 11월 리포트 수치 보강**(선택): 12/11·12/13 영상은 분석 반영 전이라 "집계 중". 제카 프로젝트에서 `collectLastMonth` 를 다시 실행하고 리포트 data.json 의 수치·문구를 갱신. 다시 수집할 때 새 영상이 끼지 않도록 제카 프로젝트 스크립트 속성 `VIDEOS_2026-11` 에 4편 ID(`_eWcFu7XMeg,vhz-po6hW7g,ZvxQzuEebnc,RnKS8rEmrDg`)를 넣어 둘 것
+2. **표식 11월 보고서 발송 여부**: 사용자 결정 대기
+3. **정리**: 개인 계정(ujinlee2019@gmail.com)의 Apps Script "제목 없는 프로젝트"(처음에 잘못 만든 표식 프로젝트, 스크립트 속성에 표식 GitHub 토큰이 들어 있음) 삭제 / richlee 계정의 미사용 "AOS 리포트 - 표식" 프로젝트 삭제 / 옛 토큰 `aos-reports-apps-script` 삭제 / OAuth 클라이언트에 남는 보안 비밀이 있으면 삭제
+4. **사용자 결정 남은 것**: 저장소 공개 범위(Public 유지 여부)
+5. 첫 자동 주기: 2027-01-11 09시 두 채널 수집 → 01-12 10:23 Claude 예약 작업(리포트 생성) → 01-12 13시 richlee 에게 발송 확인 요청 → 사용자가 확인 후 버튼으로 발송
+6. 토큰 만료 전 교체: 제카 GitHub 토큰 2027-12-14, 표식 GitHub 토큰 2027-12-18
 
 ## 롱폼 선정 기준 (Code.gs `pickReportVideos`)
 
@@ -106,6 +110,8 @@ API로 가져올 수 없는 것: 썸네일 노출수·클릭률, 48시간 조회
 ## 8. 작업 환경 메모
 
 - 브라우저 작업은 Claude 데스크톱 앱의 내장 브라우저로 진행함. Google 계정: richlee@pionixlab.com(기본, /u/0), gunwoo8952@gmail.com(제카, /u/1)
+- 표식(창현홍) 계정은 **사용자 컴퓨터의 Edge 에서만** 로그인됨. Edge 에는 Google 계정이 여러 개(/u/0 = 개인 ujinlee2019@gmail.com, /u/1 = 창현홍). 컴퓨터 사용 권한에서 Edge 는 '보기 전용'이라 Claude 는 화면만 보고 안내하고 클릭은 사용자가 함
+- 화면 캡처 주의: Apps Script 프로젝트 설정(스크립트 속성에 토큰이 보임), Google Cloud 의 클라이언트 보안 비밀 화면은 캡처하거나 읽지 말 것
 - Apps Script 편집기에 코드를 넣을 때: 편집기 페이지에서 raw.githubusercontent.com 의 커밋 고정 주소를 fetch 해 `monaco.editor.getModels()[0].setValue()` 로 넣고 SHA-256 으로 원본과 비교한 뒤 Ctrl+S
 - 로그인, 권한 허용, 토큰 붙여넣기는 반드시 사용자가 직접 함. 비밀번호·토큰을 채팅으로 받지 말 것
 - YouTube Analytics API 주의: `month` 차원은 시작·끝 날짜 모두 1일, `creatorContentType` 값은 `videoOnDemand`/`shorts` 같은 카멜 표기로 옴
@@ -119,3 +125,22 @@ API로 가져올 수 없는 것: 썸네일 노출수·클릭률, 48시간 조회
 - 함수: `requestApproval`(12일 13시 자동, 확인 요청 메일) / `doGet`·`approveAndSend`(확인 페이지와 발송 버튼) / `sendMonthlyReport`(확인 없이 즉시 발송) / `testApproval`·`testSend`(ujin8727@naver.com 으로만 발송되는 테스트)
 - 확인 페이지는 웹 앱(실행: richlee, 액세스: 나만)으로 배포됨: https://script.google.com/a/macros/pionixlab.com/s/AKfycbwX_-YGTKo26jI0Ezu071wMCIhi35HTUiAd-QpvYcU-VC-DzN7rkgxOfOpDhmo2MeZS/exec
 - **Mailer.gs 를 고치면** 저장 후 배포 → 배포 관리 → 연필(수정) → 버전 "새 버전" → 배포 를 해야 확인 페이지에 반영됨
+
+## 10. 표식 브랜드 계정 연결 (Code-pyosik.gs)
+
+브랜드 계정 채널은 Apps Script 기본 YouTube 서비스로 접근할 수 없어서, 직접 만든 OAuth 클라이언트로 다표너TV 권한을 받아 REST 로 호출함.
+
+- Google Cloud 프로젝트 `aos-reports-youtube` (richlee@pionixlab.com 계정). YouTube Data API v3, YouTube Analytics API 사용 설정
+- OAuth 동의 화면: 외부, **프로덕션**(미인증 앱. 승인 때 "확인되지 않은 앱" 경고가 나오는 게 정상). 홈페이지·개인정보처리방침 `https://pionixlab.github.io/AOS-REPORTS/privacy/`, 승인된 도메인 `pionixlab.github.io`
+- 웹 클라이언트 ID `409088444664-n7cokeapv9jrhhd866q39eisu094ld7c.apps.googleusercontent.com` (Code-pyosik.gs CONFIG.oauthClientId), 리디렉션 URI `https://pionixlab.github.io/AOS-REPORTS/oauth/`
+- 범위: `youtube.readonly`, `yt-analytics.readonly`
+- 표식 프로젝트 스크립트 속성: `GITHUB_TOKEN`, `OAUTH_CLIENT_SECRET`(사용자가 직접 붙여넣음), `OAUTH_REFRESH_TOKEN`(승인 시 자동 저장), `OAUTH_CODE`(승인 때만 잠깐 씀, 사용 후 자동 삭제)
+- Edge 처럼 계정이 여러 개 로그인된 브라우저에서는 Apps Script usercallback 이 "현재 파일을 열 수 없습니다"로 실패함 → 코드 붙여넣기 방식으로 바꿈
+
+**다시 승인해야 할 때** (수집이 "토큰" 관련 오류로 실패하거나 6개월 넘게 안 쓴 경우):
+1. 표식 프로젝트 스크립트 속성에서 `OAUTH_REFRESH_TOKEN` 삭제
+2. `start` 실행 → 실행 로그에 나온 승인 주소를 Edge 에서 열기
+3. 계정 선택에서 **창현홍** → 채널 선택에서 **다표너TV** → 경고 화면은 "고급 → 이동" → 허용
+4. 돌아온 페이지의 승인 코드를 "코드 복사" → 스크립트 속성 `OAUTH_CODE` 에 붙여넣고 저장 (10분 안에)
+5. `start` 다시 실행 → 로그에 `채널 확인: 다표너TV (@pyosik-e8j)` 가 나오면 성공
+- Apps Script 자체 권한 화면에서는 다표너TV 가 아니라 **창현홍**을 골라야 함 (다표너TV 를 고르면 계속 되돌아감)
