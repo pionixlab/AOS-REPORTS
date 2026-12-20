@@ -77,13 +77,13 @@ API로 가져올 수 없는 것: 썸네일 노출수·클릭률, 48시간 조회
 - [x] **메일 Apps Script** (richlee@pionixlab.com 계정, 프로젝트 "AOS 리포트 - 메일 발송", 웹 앱 배포됨): 매월 12일 13시 발송 확인 요청 → 사용자가 확인 페이지 버튼을 눌러야 고객 발송 (사용자 요청, 2026-12-14)
 - [x] **제카 2026년 11월 리포트** `zeka/2026-11/` (롱폼 4편은 사용자 지정: 12/1~12/13 공개분). 사용자 컨펌 후 2026-12-14 03:04 고객 메일 발송 완료 (Mailer `sendMonthlyReport` 수동 실행)
 - [x] **표식 Apps Script** (창현홍 계정, 사용자 컴퓨터의 **Microsoft Edge 에서만 로그인 가능**, Edge `/u/1/`): 브랜드 계정 OAuth 승인 완료(2026-12-20), 수집 성공 `raw/pyosik/2026-11.json`, 매월 11일 09시 수집 예약. GitHub 토큰 `aos-reports-pyosik-2026` (AOS-REPORTS만, Contents 읽기·쓰기, 2027-12-18 만료)
-- [x] **표식 2026년 11월 리포트** `pyosik/2026-11/` (롱폼 3편: 11/3·11/7·11/14). 11월 메일은 12-14 에 제카만 발송됨 → 표식 11월분은 아직 고객에게 안 보냄 (`SENT_2026-11` 이 있어 확인 페이지로는 다시 못 보냄)
-- [x] Mailer.gs 의 pyosik `active: true` (2026-12-20, 웹 앱 버전 3 배포). 2027년 1월부터 두 선수 보고서를 한 통으로 발송
+- [x] **표식 2026년 11월 리포트** `pyosik/2026-11/` (롱폼 3편: 11/3·11/7·11/14). 11월 메일은 12-14 에 제카만 발송됨 → 사용자 요청으로 2026-12-20 두 선수를 합쳐 다시 보내기로 함: `resendLastMonth` 실행(발송 기록 삭제 + richlee 에게 확인 요청 메일). 두 리포트 `meta.sent` = 2026-12-20
+- [x] Mailer.gs 의 pyosik `active: true` (2026-12-20, 웹 앱 버전 4 배포). 2027년 1월부터 두 선수 보고서를 한 통으로 발송
 
 ## 6. 남은 일
 
 1. **제카 11월 리포트 수치 보강**(선택): 12/11·12/13 영상은 분석 반영 전이라 "집계 중". 제카 프로젝트에서 `collectLastMonth` 를 다시 실행하고 리포트 data.json 의 수치·문구를 갱신. 다시 수집할 때 새 영상이 끼지 않도록 제카 프로젝트 스크립트 속성 `VIDEOS_2026-11` 에 4편 ID(`_eWcFu7XMeg,vhz-po6hW7g,ZvxQzuEebnc,RnKS8rEmrDg`)를 넣어 둘 것
-2. **표식 11월 보고서 발송 여부**: 사용자 결정 대기
+2. **11월 합본 재발송**: 사용자가 확인 페이지에서 "고객에게 발송"을 누르면 완료 (누르면 `SENT_2026-11` 이 다시 기록됨)
 3. **정리**: 개인 계정(ujinlee2019@gmail.com)의 Apps Script "제목 없는 프로젝트"(처음에 잘못 만든 표식 프로젝트, 스크립트 속성에 표식 GitHub 토큰이 들어 있음) 삭제 / richlee 계정의 미사용 "AOS 리포트 - 표식" 프로젝트 삭제 / 옛 토큰 `aos-reports-apps-script` 삭제 / OAuth 클라이언트에 남는 보안 비밀이 있으면 삭제
 4. **사용자 결정 남은 것**: 저장소 공개 범위(Public 유지 여부)
 5. 첫 자동 주기: 2027-01-11 09시 두 채널 수집 → 01-12 10:23 Claude 예약 작업(리포트 생성) → 01-12 13시 richlee 에게 발송 확인 요청 → 사용자가 확인 후 버튼으로 발송
@@ -122,7 +122,7 @@ API로 가져올 수 없는 것: 썸네일 노출수·클릭률, 48시간 조회
 - 받는 사람: richlee@pionixlab.com, tpasportsagency@gmail.com, shadowcorporation@naver.com, shadowcorp@naver.com(2026-12-18 추가) / 숨은 참조: seojiyoon@pionixlab.com, jun_sir@pionixlab.com
 - 제목: `[ 파이오닉스랩 ] AOS COMPANY 롤 유튜브 대행 월간 보고서` (사용자가 지정한 그대로)
 - 활성 선수의 보고서가 모두 완성됐을 때만 한 통으로 발송. 같은 달은 한 번만 발송(스크립트 속성 `SENT_<YYYY-MM>`)
-- 함수: `requestApproval`(12일 13시 자동, 확인 요청 메일) / `doGet`·`approveAndSend`(확인 페이지와 발송 버튼) / `sendMonthlyReport`(확인 없이 즉시 발송) / `testApproval`·`testSend`(ujin8727@naver.com 으로만 발송되는 테스트)
+- 함수: `requestApproval`(12일 13시 자동, 확인 요청 메일) / `doGet`·`approveAndSend`(확인 페이지와 발송 버튼) / `sendMonthlyReport`(확인 없이 즉시 발송) / `resendLastMonth`(이미 보낸 지난달을 다시 보낼 때: 발송 기록 삭제 후 확인 요청 메일) / `testApproval`·`testSend`(ujin8727@naver.com 으로만 발송되는 테스트)
 - 확인 페이지는 웹 앱(실행: richlee, 액세스: 나만)으로 배포됨: https://script.google.com/a/macros/pionixlab.com/s/AKfycbwX_-YGTKo26jI0Ezu071wMCIhi35HTUiAd-QpvYcU-VC-DzN7rkgxOfOpDhmo2MeZS/exec
 - **Mailer.gs 를 고치면** 저장 후 배포 → 배포 관리 → 연필(수정) → 버전 "새 버전" → 배포 를 해야 확인 페이지에 반영됨
 
