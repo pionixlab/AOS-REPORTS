@@ -7,7 +7,7 @@
  */
 const MAIL = {
   site: 'https://pionixlab.github.io/AOS-REPORTS',
-  // active: false 인 선수는 확인·발송에서 뺍니다. 표식 수집이 준비되면 true 로 바꿉니다.
+  // active: false 인 선수는 확인·발송에서 뺍니다.
   players: [
     { slug: 'zeka', team: '한화생명e스포츠', name: '제카(ZEKA)', channel: '제카77', active: true },
     { slug: 'pyosik', team: '농심레드포스', name: '표식(PYOSIK)', channel: '다표너TV', active: true }
@@ -162,5 +162,11 @@ function lastMonthKey() {
 function keyLabel(key) { return `${key.slice(0, 4)}년 ${Number(key.slice(5))}월`; }
 function fmtM(d, p) { return Utilities.formatDate(d, MAIL.tz, p); }
 
-/* 11월 보고서는 2026-12-14 03:04 에 직접 발송함. 한 번만 실행해 기록해 둡니다. */
-function markNovemberSent() { PropertiesService.getScriptProperties().setProperty('SENT_2026-11', '2026-12-14 03:04'); Logger.log('기록 완료'); }
+/* ---------- 직접 실행: 이미 보낸 지난달 보고서를 다시 보내야 할 때 ----------
+ * 발송 기록(SENT_<YYYY-MM>)을 지우고 담당자에게 발송 확인 요청 메일을 다시 보냅니다.
+ * 고객 발송은 여전히 확인 페이지에서 "고객에게 발송"을 눌러야 진행됩니다. */
+function resendLastMonth() {
+  const key = lastMonthKey();
+  PropertiesService.getScriptProperties().deleteProperty('SENT_' + key);
+  sendApprovalRequest(key, false);
+}
