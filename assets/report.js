@@ -21,7 +21,7 @@ const spark = a => { const mx = Math.max(...a), mn = Math.min(...a), r = mx - mn
 const draws = [];
 const css = getComputedStyle(document.body);
 
-fetch('data.json').then(r => r.json()).then(d => {
+fetch('data.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
   const m = d.meta, base = new URL('../../assets/', location.href).href;
   document.body.classList.add(m.slug);
   document.title = `${m.player} ${m.periodLabel} REPORT | APEX of SPORTS`;
