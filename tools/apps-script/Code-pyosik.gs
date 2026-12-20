@@ -13,8 +13,16 @@ const CONFIG = {
   repo: 'pionixlab/AOS-REPORTS',
   site: 'https://pionixlab.github.io/AOS-REPORTS',
   shortsMaxSec: 180,                     // 이 길이 이하는 쇼츠로 보고 롱폼에서 뺍니다.
+  oauthClientId: '409088444664-n7cokeapv9jrhhd866q39eisu094ld7c.apps.googleusercontent.com',                     // 채널이 브랜드 계정일 때만: Google Cloud OAuth 클라이언트 ID (비밀 아님)
   tz: 'Asia/Seoul'
 };
+
+/* ---------- 처음 한 번 실행 (브랜드 계정 채널): 예약 + 승인 주소 안내. 승인을 마치면 첫 수집까지 자동 ---------- */
+function start() {
+  setup();
+  if (brandMode() && !PropertiesService.getScriptProperties().getProperty('OAUTH_REFRESH_TOKEN')) authorizeBrand();
+  else collectLastMonth();
+}
 
 /* ---------- 처음 한 번 실행: 매월 자동 실행 예약 ---------- */
 function setup() {
@@ -188,12 +196,13 @@ function pickReportVideos(playlistId, key, prevKey, monthStart, monthEnd, today)
 const OAUTH_REDIRECT = CONFIG.site + '/oauth/';
 const YT_SCOPES = 'https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/yt-analytics.readonly';
 
-function brandMode() { return !!PropertiesService.getScriptProperties().getProperty('OAUTH_CLIENT_ID'); }
+function oauthClientId() { return (CONFIG.oauthClientId || PropertiesService.getScriptProperties().getProperty('OAUTH_CLIENT_ID') || '').trim(); }
+function brandMode() { return !!oauthClientId(); }
 
 function authorizeBrand() {
   const p = PropertiesService.getScriptProperties();
-  const id = (p.getProperty('OAUTH_CLIENT_ID') || '').trim();
-  if (!id || !p.getProperty('OAUTH_CLIENT_SECRET')) throw new Error('스크립트 속성에 OAUTH_CLIENT_ID 와 OAUTH_CLIENT_SECRET 을 먼저 넣어 주세요.');
+  const id = oauthClientId();
+  if (!id || !p.getProperty('OAUTH_CLIENT_SECRET')) throw new Error('스크립트 속성에 OAUTH_CLIENT_SECRET 을 먼저 넣어 주세요.');
   const state = ScriptApp.getScriptId() + '~' + ScriptApp.newStateToken().withMethod('authCallback').withTimeout(3600).createToken();
   const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + qs({ client_id: id, redirect_uri: OAUTH_REDIRECT, response_type: 'code',
     scope: YT_SCOPES, access_type: 'offline', prompt: 'consent select_account', state });
@@ -207,7 +216,7 @@ function authCallback(request) {
   if (prm.error || !prm.code) return out('승인이 취소되었거나 실패했습니다 (' + (prm.error || '코드 없음') + ').<br>Apps Script 에서 authorizeBrand 를 다시 실행해 주세요.');
   const p = PropertiesService.getScriptProperties();
   const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', { method: 'post', muteHttpExceptions: true, payload: {
-    code: prm.code, client_id: (p.getProperty('OAUTH_CLIENT_ID') || '').trim(), client_secret: (p.getProperty('OAUTH_CLIENT_SECRET') || '').trim(),
+    code: prm.code, client_id: oauthClientId(), client_secret: (p.getProperty('OAUTH_CLIENT_SECRET') || '').trim(),
     redirect_uri: OAUTH_REDIRECT, grant_type: 'authorization_code' } });
   const tok = JSON.parse(res.getContentText());
   if (!tok.refresh_token) return out('승인 정보를 받지 못했습니다 (' + (tok.error_description || tok.error || res.getResponseCode()) + ').<br>authorizeBrand 를 다시 실행해 주세요.');
@@ -217,8 +226,11 @@ function authCallback(request) {
   const name = ch ? `${ch.snippet.title} (${ch.snippet.customUrl || ch.id})` : '채널 없음';
   const ok = ch && (ch.snippet.customUrl || '').toLowerCase() === CONFIG.handle.toLowerCase();
   Logger.log('브랜드 계정 승인: ' + name);
-  return out(ok ? `<b>승인 완료: ${name}</b><br>이 창을 닫고 Apps Script 로 돌아가 collectLastMonth 를 실행해 주세요.`
-    : `승인은 되었지만 채널이 다릅니다: <b>${name}</b> (설정: ${CONFIG.handle})<br>authorizeBrand 를 다시 실행해 ${CONFIG.channel} 채널을 선택해 주세요.`);
+  if (!ok) return out(`승인은 되었지만 채널이 다릅니다: <b>${name}</b> (설정: ${CONFIG.handle})<br>authorizeBrand 를 다시 실행해 ${CONFIG.channel} 채널을 선택해 주세요.`);
+  let result;
+  try { collectLastMonth(); result = '지난달 데이터 첫 수집까지 끝났습니다. 매월 11일 09시에 자동으로 수집됩니다.'; }
+  catch (e) { result = '첫 수집 중 오류가 났습니다: ' + e.message + '<br>Apps Script 에서 collectLastMonth 를 실행해 다시 확인해 주세요.'; }
+  return out(`<b>승인 완료: ${name}</b><br>${result}<br>이 창은 닫으셔도 됩니다.`);
 }
 
 function brandAccessToken() {
@@ -227,7 +239,7 @@ function brandAccessToken() {
   const p = PropertiesService.getScriptProperties(), refresh = p.getProperty('OAUTH_REFRESH_TOKEN');
   if (!refresh) throw new Error('브랜드 계정 승인이 아직 없습니다. authorizeBrand 를 실행해 승인해 주세요.');
   const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', { method: 'post', muteHttpExceptions: true, payload: {
-    client_id: (p.getProperty('OAUTH_CLIENT_ID') || '').trim(), client_secret: (p.getProperty('OAUTH_CLIENT_SECRET') || '').trim(),
+    client_id: oauthClientId(), client_secret: (p.getProperty('OAUTH_CLIENT_SECRET') || '').trim(),
     refresh_token: refresh, grant_type: 'refresh_token' } });
   const tok = JSON.parse(res.getContentText());
   if (!tok.access_token) throw new Error('브랜드 계정 승인이 만료되었거나 취소되었습니다. authorizeBrand 를 다시 실행해 주세요. (' + (tok.error_description || tok.error) + ')');
