@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>유튜브 월간 리포트 | APEX of SPORTS</title>
+<link rel="icon" href="../../assets/brand/symbol-red.webp">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&display=swap">
+<link rel="stylesheet" href="../../assets/report.css">
+</head>
+<body>
+<div class="sample" id="sample" hidden>시안: 화면 구성 확인용 예시 수치입니다. 실제 채널 데이터가 아닙니다.</div>
+<div class="aos"><div class="wrap"><img src="../../assets/brand/logo-h-white.webp" alt="APEX of SPORTS"><span id="sent"></span></div></div>
+<header class="hero" id="hero">
+  <div class="wrap">
+    <div class="id">
+      <div class="avatar" id="avatar"></div>
+      <div>
+        <p class="who" id="who"></p>
+        <h1><span id="month"></span> <span class="en">REPORT</span></h1>
+        <p class="ch"><span id="chname"></span> <a id="chlink" target="_blank" rel="noopener">채널 열기 ↗</a></p>
+      </div>
+    </div>
+  </div>
+</header>
+<nav><div class="wrap">
+  <a href="#summary">요약</a><a href="#videos">롱폼</a><a href="#trend">채널 추이</a><a href="#discovery">유입·검색</a><a href="#audience">시청자</a><a href="#subs">구독자</a><a href="#insights">인사이트</a><a href="#glossary">용어</a>
+</div></nav>
+<main class="wrap">
+  <section id="summary">
+    <span class="tag">이달의 요약</span>
+    <h2 class="lead" id="lead">리포트를 불러오는 중입니다…</h2>
+    <div class="kpis" id="kpis"></div>
+    <ol class="take" id="take"></ol>
+  </section>
+
+  <section id="videos">
+    <span class="tag">롱폼</span>
+    <h2 id="vtitle">MONTHLY LONGFORM REPORT</h2>
+    <p class="sub" id="vsub"></p>
+    <div class="vids" id="vids"></div>
+    <div class="card wide"><h3>롱폼 성과 비교</h3><p class="note">업로드 시점이 달라도 공정하게 비교할 수 있도록 업로드 후 첫 7일 조회수를 함께 봅니다. 가장 좋은 값은 강조 표시했습니다.</p><div class="scroll"><table id="vtable"></table></div></div>
+  </section>
+
+  <section id="trend">
+    <span class="tag">채널 추이</span>
+    <h2 id="chead"></h2>
+    <div class="card wide"><h3>일별 조회수</h3><p class="note" id="dnote">밝은 막대가 롱폼을 올린 날입니다.</p><svg id="daily" class="chart" role="img" aria-label="일별 조회수"></svg></div>
+    <div class="grid">
+      <div class="card"><h3>최근 6개월 조회수</h3><div class="cols" id="m-views"></div></div>
+      <div class="card"><h3>최근 6개월 시청 시간</h3><div class="cols" id="m-hours"></div></div>
+      <div class="card"><h3>최근 6개월 구독자 순증</h3><div class="cols" id="m-subs"></div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h3>콘텐츠 유형별 기여</h3><p class="note">채널 조회수와 시청 시간이 어떤 형식에서 나왔는지 보여 줍니다.</p><div id="ctype"></div></div>
+      <div class="card"><h3>요일별 평균 조회수</h3><p class="note">이달 일별 조회수를 요일별로 평균 냈습니다.</p><div class="cols" id="weekday"></div></div>
+    </div>
+    <div class="card wide"><h3>이달 많이 본 영상</h3><p class="note">업로드 시기와 관계없이 이달 조회수 순입니다. 지난 영상이 꾸준히 보이면 채널의 장기 자산입니다.</p><ol class="top" id="topv"></ol></div>
+  </section>
+
+  <section id="discovery">
+    <span class="tag">유입·검색</span>
+    <h2>시청자가 찾아오는 길</h2>
+    <div class="grid g2">
+      <div class="card"><h3>유입 경로</h3><div id="traffic"></div></div>
+      <div class="card"><h3>유튜브 검색어 상위 10</h3><p class="note">검색으로 들어온 조회수 기준입니다. 제목과 태그를 정할 때 활용하세요.</p><div id="search"></div></div>
+    </div>
+  </section>
+
+  <section id="audience">
+    <span class="tag">시청자</span>
+    <h2>누가, 어디서, 무엇으로 보는가</h2>
+    <div class="grid">
+      <div class="card"><h3>연령대</h3><div id="age"></div></div>
+      <div class="card"><h3>성별</h3><div id="gender"></div><h3 class="mt">시청 기기</h3><div id="device"></div></div>
+      <div class="card"><h3>시청 국가</h3><div id="country"></div></div>
+    </div>
+  </section>
+
+  <section id="subs">
+    <span class="tag">구독자</span>
+    <h2 id="shead"></h2>
+    <div class="grid">
+      <div class="card"><h3>구독자 변화</h3><div class="subs" id="subnums"></div></div>
+      <div class="card"><h3>구독자·비구독자 시청 비율</h3><div id="subview"></div></div>
+      <div class="card"><h3>구독을 많이 이끈 영상</h3><div id="subvid"></div></div>
+    </div>
+  </section>
+
+  <section id="insights">
+    <span class="tag">인사이트</span>
+    <h2>이달의 정리</h2>
+    <div class="grid g2">
+      <div class="card"><h3>잘된 점</h3><ul id="good"></ul></div>
+      <div class="card" id="improveCard"><h3>보완 포인트</h3><ul id="improve"></ul></div>
+    </div>
+  </section>
+
+  <section id="glossary">
+    <span class="tag">용어</span>
+    <h2>지표 설명</h2>
+    <dl class="gloss">
+      <div><dt>시청 시간</dt><dd>시청자들이 영상을 본 시간의 합계입니다. 유튜브 추천 알고리즘이 가장 중요하게 보는 지표 중 하나입니다.</dd></div>
+      <div><dt>평균 시청 지속률</dt><dd>영상 길이 대비 평균적으로 본 비율입니다. 롱폼은 40% 안팎이면 양호한 편입니다.</dd></div>
+      <div><dt>시청 지속 곡선</dt><dd>영상의 각 구간에 처음 시청자 대비 몇 %가 남아 있는지 보여 줍니다. 급하게 떨어지는 구간이 이탈 지점입니다.</dd></div>
+      <div><dt>첫 7일 조회수</dt><dd>업로드 후 7일간의 조회수입니다. 업로드 시점이 다른 영상끼리 비교할 때 씁니다.</dd></div>
+      <div><dt>참여율</dt><dd>(좋아요 + 댓글 + 공유) ÷ 조회수입니다. 시청자 반응의 강도를 보여 줍니다.</dd></div>
+      <div><dt>탐색 기능·추천 동영상</dt><dd>유튜브 홈 화면과 다른 영상 옆 추천 목록에서 들어온 조회수입니다. 알고리즘이 영상을 얼마나 노출했는지 보여 줍니다.</dd></div>
+    </dl>
+  </section>
+</main>
+<footer><div class="wrap">
+  <img src="../../assets/brand/logo-h-white.webp" alt="APEX of SPORTS">
+  <div><p>Prepared by APEX of SPORTS</p><p id="period"></p></div>
+</div></footer>
+<script src="../../assets/report.js"></script>
+</body>
+</html>
