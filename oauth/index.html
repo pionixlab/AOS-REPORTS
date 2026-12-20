@@ -4,27 +4,52 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>승인 처리 중</title>
+<title>유튜브 채널 승인 코드</title>
+<style>
+body{font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;max-width:640px;margin:40px auto;padding:0 20px;color:#18181b;line-height:1.7}
+h1{font-size:20px}.box{border:1px solid #e4e4e7;border-radius:12px;padding:16px;margin:16px 0}
+textarea{width:100%;box-sizing:border-box;font:14px monospace;padding:10px;border:1px solid #d4d4d8;border-radius:8px;resize:none}
+button{background:#e11d48;color:#fff;border:0;border-radius:10px;padding:12px 20px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:10px}
+ol{padding-left:20px}.ok{color:#16a34a;font-weight:bold}.err{color:#e11d48;font-weight:bold}
+</style>
 </head>
-<body style="font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:16px;padding:24px;line-height:1.7">
-<p id="m">Apps Script 로 돌아가는 중입니다…</p>
+<body>
+<h1 id="t">유튜브 채널 승인 코드</h1>
+<div id="ok" hidden>
+  <div class="box">
+    <textarea id="code" rows="3" readonly></textarea>
+    <button id="copy" type="button">코드 복사</button> <span id="done" class="ok"></span>
+  </div>
+  <ol>
+    <li>위 <b>코드 복사</b>를 누릅니다.</li>
+    <li>Apps Script 프로젝트 → 톱니바퀴(프로젝트 설정) → 맨 아래 <b>스크립트 속성 수정 → 스크립트 속성 추가</b></li>
+    <li>속성 <b>OAUTH_CODE</b>, 값에 붙여넣기 → <b>스크립트 속성 저장</b></li>
+    <li>편집기에서 <b>start</b> 를 실행합니다. 코드는 10분 안에 써야 합니다.</li>
+  </ol>
+</div>
+<p id="m"></p>
 <script>
-/* 유튜브 브랜드 계정 승인 후 Google 이 이 페이지로 돌려보냅니다.
-   state = "<Apps Script 프로젝트 ID>~<상태 토큰>" 을 나눠, 해당 프로젝트의 승인 처리 주소로 그대로 넘깁니다. */
+/* 유튜브 브랜드 계정 승인 후 Google 이 이 페이지로 돌려보냅니다. 승인 코드를 보여 주고, 사용자가 Apps Script 에 붙여 넣습니다.
+   코드는 이 페이지 밖으로 전송하지 않습니다. */
 (function () {
-  var p = new URLSearchParams(location.search), st = p.get('state') || '', i = st.indexOf('~');
-  var id = i > 0 ? st.slice(0, i) : '', token = i > 0 ? st.slice(i + 1) : '';
-  if (!/^[A-Za-z0-9_-]{20,100}$/.test(id) || !token) {
-    document.getElementById('m').textContent = '잘못된 접근입니다. Apps Script 에서 authorizeBrand 를 다시 실행해 주세요.';
+  var p = new URLSearchParams(location.search), code = p.get('code'), err = p.get('error');
+  var m = document.getElementById('m');
+  if (err || !code) {
+    m.className = 'err';
+    m.textContent = err ? '승인이 취소되었거나 실패했습니다 (' + err + '). Apps Script 에서 start 를 다시 실행해 주세요.'
+                        : '승인 코드가 없습니다. Apps Script 에서 start 를 실행해 나온 주소로 다시 승인해 주세요.';
     return;
   }
-  var q = new URLSearchParams();
-  q.set('state', token);
-  ['code', 'error', 'scope'].forEach(function (k) { if (p.get(k)) q.set(k, p.get(k)); });
-  /* 브라우저에 Google 계정이 여러 개면 승인한 계정 번호(authuser)를 함께 넘깁니다. (/u/N/ 경로는 지원되지 않음) */
-  var au = p.get('authuser');
-  if (/^\d{1,2}$/.test(au || '')) q.set('authuser', au);
-  location.replace('https://script.google.com/macros/d/' + id + '/usercallback?' + q.toString());
+  document.getElementById('ok').hidden = false;
+  var ta = document.getElementById('code');
+  ta.value = code;
+  history.replaceState(null, '', location.pathname);   // 주소창에서 코드 지우기
+  document.getElementById('copy').onclick = function () {
+    ta.select();
+    var done = function () { document.getElementById('done').textContent = '복사됨'; };
+    if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, function () { document.execCommand('copy'); done(); });
+    else { document.execCommand('copy'); done(); }
+  };
 })();
 </script>
 </body>
