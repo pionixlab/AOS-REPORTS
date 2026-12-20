@@ -10,7 +10,7 @@ const MAIL = {
   // active: false 인 선수는 확인·발송에서 뺍니다. 표식 수집이 준비되면 true 로 바꿉니다.
   players: [
     { slug: 'zeka', team: '한화생명e스포츠', name: '제카(ZEKA)', channel: '제카77', active: true },
-    { slug: 'pyosik', team: '농심레드포스', name: '표식(PYOSIK)', channel: '다표너TV', active: false }
+    { slug: 'pyosik', team: '농심레드포스', name: '표식(PYOSIK)', channel: '다표너TV', active: true }
   ],
   to: ['richlee@pionixlab.com', 'tpasportsagency@gmail.com', 'shadowcorporation@naver.com', 'shadowcorp@naver.com'],
   bcc: ['seojiyoon@pionixlab.com', 'jun_sir@pionixlab.com'],
