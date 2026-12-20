@@ -54,6 +54,7 @@ tools/make_sample.py       시안 예시 데이터 생성기
 ```
 
 리포트 페이지는 `../../assets/` 경로를 쓰므로 **반드시 저장소 루트에서 2단계 깊이 폴더**(`zeka/2026-11/`)에 둬야 함.
+브라우저 캐시 때문에 고친 내용이 안 보이는 일을 막으려고 report.js 는 data.json 을 `cache: 'no-cache'` 로 읽고, template.html 은 `report.css?v=…`·`report.js?v=…` 로 불러옴. **assets/report.js·report.css 를 고치면 template.html 의 `?v=` 값을 올리고 모든 리포트 index.html 에 다시 복사**할 것.
 
 ## 4. 리포트 구성 (data.json 이 채우는 내용)
 
